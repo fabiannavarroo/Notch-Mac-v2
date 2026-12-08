@@ -146,4 +146,12 @@ final class FullscreenHidePolicyTests: XCTestCase {
         XCTAssertTrue(FullscreenHidePolicy.isSameWindow(CGRect(x: 0, y: 39, width: 1512, height: 944), as: detected))
         XCTAssertFalse(FullscreenHidePolicy.isSameWindow(CGRect(x: 1512, y: 0, width: 1920, height: 1080), as: detected))
     }
+
+    /// Without Accessibility, a maximized window sharing its display with other
+    /// apps' windows is not native fullscreen, so it must not hide the notch there.
+    func testFrameOnlyGuessNeedsTheDisplayToItself() {
+        XCTAssertTrue(FullscreenHidePolicy.looksNativeFullscreenWithoutAccessibility(fit: .whole, otherAppsOnDisplay: false))
+        XCTAssertFalse(FullscreenHidePolicy.looksNativeFullscreenWithoutAccessibility(fit: .whole, otherAppsOnDisplay: true))
+        XCTAssertFalse(FullscreenHidePolicy.looksNativeFullscreenWithoutAccessibility(fit: .tile, otherAppsOnDisplay: false))
+    }
 }

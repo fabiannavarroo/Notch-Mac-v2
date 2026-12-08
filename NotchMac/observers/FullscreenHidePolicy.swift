@@ -97,6 +97,18 @@ enum FullscreenHidePolicy {
         return .tile
     }
 
+    /// Frame-only guess at native fullscreen, for when Accessibility can't be
+    /// asked. A native fullscreen window lives in its own Space, where no other
+    /// app's normal windows are on screen on that display; a window that is only
+    /// maximized shares its Space with them. So a whole-screen window counts as
+    /// fullscreen only while no other app has a window showing on that display.
+    /// Without this, a maximized Spotify behind other windows hid the notch on
+    /// its display whenever Accessibility had been revoked.
+    static func looksNativeFullscreenWithoutAccessibility(fit: WindowFit,
+                                                          otherAppsOnDisplay: Bool) -> Bool {
+        fit == .whole && !otherAppsOnDisplay
+    }
+
     /// Whether an Accessibility window frame is the on-screen window that was
     /// detected, so the fullscreen check reads that window and not another one
     /// of the same app (for example a fullscreen window on another Space).

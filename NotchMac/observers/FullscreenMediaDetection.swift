@@ -232,6 +232,9 @@ class FullscreenMediaDetector: ObservableObject {
         /// Global display coordinates with a top-left origin, as Accessibility reports frames.
         let bounds: CGRect
         let fit: FullscreenHidePolicy.WindowFit
+        /// Another app has a normal window on screen on the same display, which
+        /// can't happen in a native fullscreen Space.
+        var otherAppsOnDisplay = false
     }
 
     /// On-screen windows (current Space of each display only) that could be
@@ -247,6 +250,8 @@ class FullscreenMediaDetector: ObservableObject {
         let ownPID = ProcessInfo.processInfo.processIdentifier
 
         var candidates: [FullscreenWindowCandidate] = []
+        // Apps with a normal (layer 0) window showing on each display.
+        var normalWindowOwners: [String: Set<pid_t>] = [:]
         for info in windowInfo {
             guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != ownPID,
                   let alpha = info[kCGWindowAlpha as String] as? CGFloat, alpha > 0,
@@ -260,6 +265,10 @@ class FullscreenMediaDetector: ObservableObject {
                 width: bounds.width,
                 height: bounds.height
             )
+            if (info[kCGWindowLayer as String] as? Int) == 0,
+               let owner = screens.first(where: { $0.frame.intersects(appKitFrame) }) {
+                normalWindowOwners[owner.localizedName, default: []].insert(pid)
+            }
             guard let screen = screens.first(where: { $0.frame.contains(appKitFrame) }) else { continue }
 
             let fit = FullscreenHidePolicy.windowFit(window: appKitFrame, safeArea: Self.safeArea(of: screen))
@@ -277,7 +286,12 @@ class FullscreenMediaDetector: ObservableObject {
                 fit: fit
             ))
         }
-        return candidates
+        return candidates.map { candidate in
+            var candidate = candidate
+            let owners = normalWindowOwners[candidate.screenName] ?? []
+            candidate.otherAppsOnDisplay = owners.contains { $0 != candidate.processID }
+            return candidate
+        }
     }
 
     /// The display area below the camera housing on notched displays.
@@ -302,7 +316,12 @@ class FullscreenMediaDetector: ObservableObject {
     /// Accessibility, whole-screen windows keep the frame-based result (so behavior
     /// doesn't silently break) and Split View panes are not treated as fullscreen.
     private func isInNativeFullscreen(_ candidate: FullscreenWindowCandidate) -> Bool {
-        guard AXIsProcessTrusted() else { return candidate.fit == .whole }
+        guard AXIsProcessTrusted() else {
+            return FullscreenHidePolicy.looksNativeFullscreenWithoutAccessibility(
+                fit: candidate.fit,
+                otherAppsOnDisplay: candidate.otherAppsOnDisplay
+            )
+        }
 
         let reader = BoundedAXReader(timeout: Self.accessibilityTimeout)
         let appElement = AXUIElementCreateApplication(candidate.processID)
