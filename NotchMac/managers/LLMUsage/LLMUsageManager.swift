@@ -51,6 +51,7 @@ final class LLMUsageManager: ObservableObject {
             }
             for await (id, result) in group { results[id] = result }
         }
+        UsageLimitAlerts.evaluate(results)
         isRefreshing = false
         if pendingForcedRefresh {
             pendingForcedRefresh = false

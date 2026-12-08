@@ -6,8 +6,8 @@ enum ProviderID: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var displayName: String {
         switch self {
-        case .claude: return "Claude"
-        case .codex: return "Codex"
+        case .claude: return "Claude Code"
+        case .codex: return "Codex (ChatGPT)"
         case .cursor: return "Cursor"
         case .copilot: return "GitHub Copilot"
         case .antigravity: return "Antigravity"
