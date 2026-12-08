@@ -81,8 +81,6 @@ public enum NotchViews {
     case clipboard
     case terminal
     case extensionExperience
-    /// Resumen de PDF con Apple Intelligence (NotchMac).
-    case summary
 }
 
 enum NotesLayoutState: Equatable {

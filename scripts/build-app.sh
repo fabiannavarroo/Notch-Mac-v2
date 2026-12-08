@@ -26,11 +26,17 @@ xcodebuild \
 # builds behave like shipped ones. A plain `--deep --sign -` strips entitlements
 # (breaks TCC prompts) and lets Xcode's default sandbox stick on the helper,
 # which blocks DisplayServices brightness writes. Sign each piece explicitly.
+#
+# Se firma con el certificado «Apple Development» si existe: una firma ad-hoc
+# (`-`) cambia en cada compilación y macOS vuelve a pedir todos los permisos
+# como si fuera otra app. Con un certificado fijo los permisos se mantienen.
+SIGN_ID="${NOTCHMAC_SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')}"
+SIGN_ID="${SIGN_ID:--}"
 for FW in "$APP_PATH"/Contents/Helpers/* "$APP_PATH"/Contents/Frameworks/*.framework "$APP_PATH"/Contents/Frameworks/*.dylib; do
   [[ -e "$FW" ]] || continue
-  codesign --force --sign - "$FW" >/dev/null
+  codesign --force --sign "$SIGN_ID" "$FW" >/dev/null
 done
-codesign --force --sign - \
+codesign --force --sign "$SIGN_ID" \
   --entitlements "$ROOT_DIR/NotchMac/NotchMac.entitlements" \
   "$APP_PATH" >/dev/null
 

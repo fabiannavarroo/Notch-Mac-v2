@@ -36,6 +36,13 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     /// Arrastre sobre la zona de acciones de NotchMac (mantiene el notch abierto).
     @Published var generalDropTargeting: Bool = false
     @Published var dropEvent: Bool = false
+    /// NotchMac: marco de la caja de AirDrop de la bandeja, en coordenadas de la
+    /// ventana. SwiftUI no le entrega los archivos a esa caja (se los queda la zona
+    /// que cubre todo el notch), así que esa zona mira si el archivo cae aquí.
+    var shareDropFrame: CGRect = .zero
+    /// Qué hace la caja de AirDrop con lo que se suelta encima; nil si no está en pantalla.
+    var shareDropHandler: (([NSItemProvider]) -> Void)?
+    var shareDropOwner: UUID?
     @Published var anyDropZoneTargeting: Bool = false
     var cancellables: Set<AnyCancellable> = []
 

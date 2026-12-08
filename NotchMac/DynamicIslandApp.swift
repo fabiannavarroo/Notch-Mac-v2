@@ -105,6 +105,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var viewModels: [NSScreen: DynamicIslandViewModel] = [:]
     var window: NSWindow?
     let vm: DynamicIslandViewModel = .init()
+    /// NotchMac: abre el notch en la bandeja al arrastrar un archivo hacia él.
+    let shelfDragDetector = ShelfDragDetector()
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     var whatsNewWindow: NSWindow?
     var timer: Timer?
@@ -1182,6 +1184,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         
         previousScreens = NSScreen.screens
+        setupShelfDragDetector()
 
         // Skip weather under UI testing: prepareLocationAccess prompts for Location.
         if Defaults[.enableLockScreenWeatherWidget] && !AppRuntimeEnvironment.isUITesting {
@@ -1735,6 +1738,40 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     
     
+    /// Abre el notch en la bandeja cuando un arrastre con archivos llega a su zona.
+    private func setupShelfDragDetector() {
+        shelfDragDetector.regionsProvider = { [weak self] in
+            guard let self,
+                  Defaults[.dynamicShelf],
+                  !Defaults[.enableMinimalisticUI],
+                  !LockScreenManager.shared.isLocked else { return [] }
+            let screens: [NSScreen] = Defaults[.showOnAllDisplays]
+                ? Array(self.windows.keys)
+                : [self.window?.screen].compactMap { $0 }
+            // Con «zona ampliada» basta acercarse al área del notch abierto; si no,
+            // hay que llegar a la parte de arriba, junto al notch.
+            let size = Defaults[.expandedDragDetection]
+                ? CGSize(width: openNotchSize.width, height: openNotchSize.height)
+                : CGSize(width: 320, height: 60)
+            return screens.map { screen in
+                let frame = screen.frame
+                return (screen, CGRect(x: frame.midX - size.width / 2,
+                                       y: frame.maxY - size.height,
+                                       width: size.width, height: size.height))
+            }
+        }
+        shelfDragDetector.onDragEntersNotch = { [weak self] screen in
+            guard let self else { return }
+            let target = Defaults[.showOnAllDisplays] ? (self.viewModels[screen] ?? self.vm) : self.vm
+            if target.notchState == .closed {
+                target.open(target: .shelf)
+            } else {
+                self.coordinator.currentView = .shelf
+            }
+        }
+        shelfDragDetector.start()
+    }
+
     /// Monitores que arrancan al inicio y pueden pedir permisos (ver PermissionGate).
     func startPermissionSensitiveMonitors() {
         // Bring up the clipboard provider router so it can detect an external clipboard

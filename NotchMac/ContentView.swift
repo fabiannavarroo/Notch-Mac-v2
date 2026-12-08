@@ -27,6 +27,7 @@ import Foundation
 import KeyboardShortcuts
 import SwiftUI
 import SwiftUIIntrospect
+import UniformTypeIdentifiers
 import AtollExtensionKit
 #if canImport(AppKit)
 import AppKit
@@ -1459,8 +1460,6 @@ struct ContentView: View {
                                     NotchClipboardView()
                                 case .terminal:
                                     NotchTerminalView()
-                                case .summary:
-                                    AppleIntelligencePDFSummaryOverlay()
                                 case .extensionExperience:
                                     if let payload = currentExtensionTabPayload() {
                                         ExtensionNotchExperienceTabView(payload: payload)
@@ -2257,10 +2256,22 @@ struct ContentView: View {
         if lockScreenManager.isLocked {
             EmptyView()
         } else if Defaults[.dynamicShelf] && !Defaults[.enableMinimalisticUI] {
-            Color.clear
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .onDrop(of: [.data], isTargeted: $vm.dragDetectorTargeting) { _ in true }
+            // NotchMac: esta zona cubre todo el notch y SwiftUI le entrega a ella casi
+            // todo lo que se suelta. Antes lo aceptaba y lo tiraba; ahora lo manda a la
+            // caja de AirDrop si cae encima de ella y, si no, a la bandeja.
+            GeometryReader { geo in
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onDrop(
+                        of: NotchDropDelegate.types,
+                        delegate: NotchDropDelegate(vm: vm, detectorFrame: geo.frame(in: .global)) { providers in
+                            vm.dropEvent = true
+                            ShelfStateViewModel.shared.load(providers)
+                            coordinator.currentView = .shelf
+                        }
+                    )
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
                     // NotchMac: al pasar del notch a una casilla de la zona de acciones
                     // hay un instante sin ninguna zona activa; cerrar al momento cerraba
@@ -3592,5 +3603,65 @@ struct FullScreenDropDelegate: DropDelegate {
         isTargeted = false
         onDrop()
         return true
+    }
+}
+
+// MARK: - NotchMac: reparto de lo que se suelta en el notch
+
+/// Recibe todo lo que se suelta en el notch y decide adónde va: a la caja de
+/// AirDrop si el cursor está encima de ella, y si no a la bandeja.
+private struct NotchDropDelegate: DropDelegate {
+    static let types: [UTType] = [.fileURL, .url, .utf8PlainText, .plainText, .data]
+
+    let vm: DynamicIslandViewModel
+    /// Marco de la zona de arrastre en coordenadas de la ventana, para pasar la
+    /// posición del cursor al mismo sistema que el marco de la caja de AirDrop.
+    let detectorFrame: CGRect
+    let onShelfDrop: ([NSItemProvider]) -> Void
+
+    private func isOverShareBox(_ info: DropInfo) -> Bool {
+        guard vm.shareDropHandler != nil else { return false }
+        let point = CGPoint(x: detectorFrame.minX + info.location.x,
+                            y: detectorFrame.minY + info.location.y)
+        return vm.shareDropFrame.contains(point)
+    }
+
+    func validateDrop(info: DropInfo) -> Bool {
+        info.hasItemsConforming(to: Self.types)
+    }
+
+    func dropEntered(info: DropInfo) {
+        vm.dragDetectorTargeting = true
+        vm.dropZoneTargeting = isOverShareBox(info)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let over = isOverShareBox(info)
+        if vm.dropZoneTargeting != over { vm.dropZoneTargeting = over }
+        return DropProposal(operation: .copy)
+    }
+
+    func dropExited(info: DropInfo) {
+        vm.dropZoneTargeting = false
+        vm.dragDetectorTargeting = false
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let providers = info.itemProviders(for: Self.types)
+        let overShare = isOverShareBox(info)
+        var accepted = false
+        if !providers.isEmpty {
+            if overShare, let share = vm.shareDropHandler {
+                share(providers)
+                accepted = true
+            } else if !ShelfSelectionModel.shared.isDragging {
+                onShelfDrop(providers)
+                accepted = true
+            }
+        }
+        // Se limpian después de marcar dropEvent, para que el notch no se cierre.
+        vm.dropZoneTargeting = false
+        vm.dragDetectorTargeting = false
+        return accepted
     }
 }

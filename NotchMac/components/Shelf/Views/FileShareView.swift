@@ -39,6 +39,7 @@ struct FileShareView: View {
     @State private var isProcessing = false
     @State private var pendingDropProviders: [NSItemProvider]?
     @State private var showLocalSendPicker = false
+    @State private var dropOwnerID = UUID()
     
     private var selectedProvider: QuickShareProvider {
         quickShare.availableProviders.first(where: { $0.id == quickShareProvider }) ?? QuickShareProvider(id: "System Share Menu", imageData: nil, supportsRawText: true)
@@ -51,19 +52,28 @@ struct FileShareView: View {
     var body: some View {
         dropArea
             .background(NSViewHost(view: $hostView))
+            // NotchMac: publica dónde está la caja y qué hacer con lo que se suelta,
+            // para que la zona de arrastre del notch le pase los archivos.
+            .background(
+                GeometryReader { geo in
+                    Color.clear
+                        .onAppear { vm.shareDropFrame = geo.frame(in: .global) }
+                        .onChange(of: geo.frame(in: .global)) { _, frame in vm.shareDropFrame = frame }
+                }
+            )
             .onAppear {
                 quickShare.ensureDiscovered()
                 localSend.startDiscovery()
+                vm.shareDropOwner = dropOwnerID
+                vm.shareDropHandler = { providers in acceptDrop(providers) }
+            }
+            .onDisappear {
+                guard vm.shareDropOwner == dropOwnerID else { return }
+                vm.shareDropOwner = nil
+                vm.shareDropHandler = nil
             }
             .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data, .image], isTargeted: $vm.dropZoneTargeting) { providers in
-                interactionNonce = .init()
-                vm.dropEvent = true
-                if selectedProvider.id == "LocalSend" {
-                    pendingDropProviders = providers
-                    showLocalSendPicker = true
-                } else {
-                    Task { await handleDrop(providers) }
-                }
+                acceptDrop(providers)
                 return true
             }
             .onTapGesture {
@@ -303,6 +313,17 @@ struct FileShareView: View {
     }
 
     // MARK: - Actions
+
+    private func acceptDrop(_ providers: [NSItemProvider]) {
+        interactionNonce = .init()
+        vm.dropEvent = true
+        if selectedProvider.id == "LocalSend" {
+            pendingDropProviders = providers
+            showLocalSendPicker = true
+        } else {
+            Task { await handleDrop(providers) }
+        }
+    }
 
     private func handleDrop(_ providers: [NSItemProvider]) async {
         isProcessing = true
