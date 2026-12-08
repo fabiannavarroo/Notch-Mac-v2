@@ -14,7 +14,6 @@ struct ShelfView: View {
     @StateObject var tvm = ShelfStateViewModel.shared
     @StateObject var selection = ShelfSelectionModel.shared
     @StateObject private var quickLookService = QuickLookService()
-    @Default(.enableAppleIntelligenceShelf) private var enableAIShelf
     @Default(.showDropActions) private var showDropActionsSetting
     @ObservedObject private var dropQuickLook = QuickLookService.dropShared
     /// Zona de acciones visible mientras dura el arrastre (con margen para no parpadear
@@ -131,7 +130,7 @@ struct ShelfView: View {
 
     var content: some View {
         Group {
-            if tvm.isEmpty && !enableAIShelf {
+            if tvm.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "tray.and.arrow.down")
                         .symbolVariant(.fill)
@@ -139,7 +138,7 @@ struct ShelfView: View {
                         .foregroundStyle(.white, .gray)
                         .imageScale(.large)
 
-                    Text("Drop files here")
+                    Text("Suelta archivos aquí")
                         .foregroundStyle(.gray)
                         .font(.system(.title3, design: .rounded))
                         .fontWeight(.medium)
@@ -152,9 +151,6 @@ struct ShelfView: View {
 
                     ScrollView(.vertical, showsIndicators: true) {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: spacing) {
-                            if enableAIShelf {
-                                AppleIntelligencePDFDropView(size: tile)
-                            }
                             ForEach(tvm.items) { item in
                                 ShelfItemView(item: item, size: tile)
                                     .environmentObject(quickLookService)
