@@ -115,6 +115,21 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT"
           echo "file=$OUT" >> "$GITHUB_OUTPUT"
 
+      # Instalador para descargas manuales. Sparkle sigue usando el .zip.
+      - name: Build DMG installer
+        id: dmg
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 -m venv build/dmg-venv
+          build/dmg-venv/bin/python -m pip install --quiet --require-hashes -r Configuration/dmg/requirements.txt
+          export PATH="$PWD/build/dmg-venv/bin:$PATH"
+          OUT="${APP_NAME}-${VERSION}.dmg"
+          Configuration/dmg/create_dmg.sh "${{ steps.app.outputs.path }}" "$OUT" "$APP_NAME"
+          hdiutil verify "$OUT"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+
       - name: Install Sparkle CLI tools
         run: |
           set -euo pipefail
@@ -146,7 +161,19 @@ jobs:
           name: ${{ steps.ver.outputs.version }}
           draft: false
           prerelease: false
-          files: ${{ steps.zip.outputs.file }}
+          files: |
+            ${{ steps.dmg.outputs.file }}
+            ${{ steps.zip.outputs.file }}
+          body: |
+            ## Instalación
+            1. Descarga **${{ steps.dmg.outputs.file }}** y ábrelo.
+            2. Arrastra **NotchMac** a la carpeta **Aplicaciones**.
+            3. Primera apertura: la app no está notarizada, así que macOS puede bloquearla.
+               Haz **clic derecho → Abrir** sobre NotchMac en Aplicaciones, o ve a
+               **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+               Alternativa en Terminal: `xattr -dr com.apple.quarantine /Applications/NotchMac.app`
+
+            Si ya tienes NotchMac instalado, se actualizará solo (Sparkle usa el `.zip`).
 
       - name: Update appcast.xml in repo
         env:
