@@ -116,7 +116,8 @@ class WebcamManager: NSObject, ObservableObject {
         case .authorized:
             checkCameraAvailability() // Check availability if authorized
         case .notDetermined:
-            requestVideoAccess()
+            // NotchMac no tiene espejo: no se pide la cámara automáticamente.
+            break
         case .denied, .restricted:
             NSLog("Camera access denied or restricted")
         @unknown default:

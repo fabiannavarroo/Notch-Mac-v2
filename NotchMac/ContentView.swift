@@ -1187,10 +1187,20 @@ struct ContentView: View {
                       )
                   } else if coordinator.firstLaunch {
                       Spacer()
-                      HelloAnimation().frame(width: 200, height: 80).onAppear(perform: {
-                          vm.closeHello()
-                      })
-                      .padding(.top, 40)
+                      // NotchMac: la animación arranca cuando el notch ya está abierto;
+                      // antes empezaba con el notch cerrado y se veía cortada.
+                      if vm.notchState == .open {
+                          // Centrada y con margen: el hueco del notch en la primera
+                          // apertura es estrecho y alineada a la izquierda se cortaba.
+                          HelloAnimation()
+                              .frame(width: 168, height: 67)
+                              .padding(.horizontal, 12)
+                              .frame(maxWidth: .infinity, alignment: .center)
+                              .onAppear(perform: {
+                                  vm.closeHello()
+                              })
+                              .padding(.top, 40)
+                      }
                       Spacer()
                   } else {
                         let hasMusicMetadata = !musicManager.songTitle.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines).isEmpty

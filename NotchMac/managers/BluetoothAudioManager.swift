@@ -309,6 +309,7 @@ class BluetoothAudioManager: ObservableObject {
     
     /// Checks for device connection/disconnection changes
     private func checkForDeviceChanges() {
+        guard PermissionGate.canPromptAutomatically else { return }  // NotchMac: sin avisos antes de la bienvenida
         // Nothing to show while the display sleeps; the first tick after wake
         // picks up anything that changed meanwhile.
         guard CGDisplayIsAsleep(CGMainDisplayID()) == 0 else { return }
@@ -352,7 +353,8 @@ class BluetoothAudioManager: ObservableObject {
     }
     
     /// Checks for already connected Bluetooth audio devices on init
-    private func checkInitialDevices() {
+    func checkInitialDevices() {
+        guard PermissionGate.canPromptAutomatically else { return }  // NotchMac: sin avisos antes de la bienvenida
         print("🎧 [BluetoothAudioManager] Checking for initially connected devices...")
         
         // Check if Bluetooth is powered on
@@ -452,6 +454,7 @@ class BluetoothAudioManager: ObservableObject {
     
     /// Checks for newly connected devices and displays HUD for new ones
     private func checkForNewlyConnectedDevices() {
+        guard PermissionGate.canPromptAutomatically else { return }  // NotchMac: sin avisos antes de la bienvenida
         // Check if Bluetooth is powered on
         guard IOBluetoothHostController.default()?.powerState == kBluetoothHCIPowerStateON else {
             print("🎧 [BluetoothAudioManager] ⚠️ Bluetooth is powered off - skipping device check")
@@ -497,6 +500,7 @@ class BluetoothAudioManager: ObservableObject {
     
     /// Updates the list of connected devices (for disconnections)
     private func updateConnectedDevices() {
+        guard PermissionGate.canPromptAutomatically else { return }  // NotchMac: sin avisos antes de la bienvenida
         guard let pairedDevices = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else {
             return
         }
@@ -525,6 +529,7 @@ class BluetoothAudioManager: ObservableObject {
     
     /// Handles Bluetooth device connection event (legacy - kept for compatibility)
     private func handleDeviceConnected(_ notification: Notification) {
+        guard PermissionGate.canPromptAutomatically else { return }
         guard let device = notification.object as? IOBluetoothDevice else {
             print("🎧 [BluetoothAudioManager] ⚠️ Could not extract device from notification")
             return
@@ -2362,13 +2367,21 @@ private final class BluetoothLEBatteryReader: NSObject, CBCentralManagerDelegate
 
     override init() {
         super.init()
-        central = CBCentralManager(delegate: self, queue: nil)
+        // NotchMac: crear CBCentralManager muestra el aviso de Bluetooth, así que se
+        // crea al primer uso y nunca antes de terminar la bienvenida.
     }
 
     func fetchBatteryLevels(for lookups: [Lookup], completion: @escaping ([Result]) -> Void) {
         guard !lookups.isEmpty else {
             completion([])
             return
+        }
+        if central == nil {
+            guard PermissionGate.canPromptAutomatically else {
+                completion([])
+                return
+            }
+            central = CBCentralManager(delegate: self, queue: nil)
         }
 
         guard state == .idle else {
@@ -2492,7 +2505,7 @@ private final class BluetoothLEBatteryReader: NSObject, CBCentralManagerDelegate
     // MARK: - Helpers
 
     private func startRequest() {
-        central.stopScan()
+        central?.stopScan()
 
         let identifiers = Array(missingUUIDs)
         if !identifiers.isEmpty {
@@ -2536,7 +2549,7 @@ private final class BluetoothLEBatteryReader: NSObject, CBCentralManagerDelegate
 
     private func releaseConnection(for identifier: UUID) {
         guard let peripheral = readerConnections.removeValue(forKey: identifier) else { return }
-        central.cancelPeripheralConnection(peripheral)
+        central?.cancelPeripheralConnection(peripheral)
     }
 
     private func markPeripheralFinished(_ identifier: UUID) {
@@ -2545,7 +2558,7 @@ private final class BluetoothLEBatteryReader: NSObject, CBCentralManagerDelegate
         releaseConnection(for: identifier)
 
         if missingUUIDs.isEmpty {
-            central.stopScan()
+            central?.stopScan()
         }
 
         if pendingPeripherals.isEmpty && missingUUIDs.isEmpty {
@@ -2571,7 +2584,7 @@ private final class BluetoothLEBatteryReader: NSObject, CBCentralManagerDelegate
     private func complete(with results: [Result]) {
         guard state == .requesting else { return }
         cancelTimeout()
-        central.stopScan()
+        central?.stopScan()
         state = .idle
 
         for identifier in Array(readerConnections.keys) {

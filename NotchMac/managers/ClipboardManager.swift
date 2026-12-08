@@ -256,8 +256,10 @@ class ClipboardManager: ObservableObject {
     static var directoryOverride: URL?
 
     private static let defaultDataDirectory: URL = {
-        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let clipboardDir = documentsPath.appendingPathComponent("ClipboardData")
+        // NotchMac: en Application Support y no en ~/Documents, que pide permiso
+        // de carpeta y llenaba Documentos con una carpeta ClipboardData.
+        let supportPath = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let clipboardDir = supportPath.appendingPathComponent("NotchMac/ClipboardData")
         
         // Create directory if it doesn't exist
         try? FileManager.default.createDirectory(at: clipboardDir, withIntermediateDirectories: true)

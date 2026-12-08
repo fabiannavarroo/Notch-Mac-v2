@@ -804,28 +804,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Setup Lunar integration
         LunarManager.shared.configure(coordinator: coordinator)
 
-        // Bring up the clipboard provider router so it can detect an external clipboard
-        // app (Maccy) and keep Atoll's own polling in step with the user's choice.
-        ClipboardProviderManager.shared.refreshDetectionStatus()
-        
         // Honour "Save History Across Restarts" before anything can read the
         // stored history back.
         ClipboardManager.purgeStoredHistoryIfPersistenceDisabled()
 
-        // Setup ScreenRecording Manager
-        if Defaults[.enableScreenRecordingDetection] && !AppRuntimeEnvironment.isUITesting {
-            ScreenRecordingManager.shared.startMonitoring()
-        }
-
-        // Setup Do Not Disturb Manager
-        if Defaults[.enableDoNotDisturbDetection] && !AppRuntimeEnvironment.isUITesting {
-            dndManager.startMonitoring()
-        }
-
-        // Setup Privacy Indicator Manager (camera/mic; skipped under UI testing).
-        if !AppRuntimeEnvironment.isUITesting {
-            PrivacyIndicatorManager.shared.startMonitoring()
-            networkConnectivityManager.startMonitoring()
+        // NotchMac: estos monitores pueden disparar avisos del sistema (portapapeles
+        // con archivos de carpetas protegidas, grabación de pantalla, red…). En la
+        // primera apertura esperan a que termine la bienvenida.
+        if PermissionGate.canPromptAutomatically {
+            startPermissionSensitiveMonitors()
         }
         
         // Setup Real-time Audio Waveform capture if enabled
@@ -1176,10 +1163,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // Skip onboarding window and welcome sound under UI testing.
         if coordinator.firstLaunch && !AppRuntimeEnvironment.isUITesting {
-            DispatchQueue.main.async {
+            // La bienvenida aparece cuando termina la animación del hello (≈6 s),
+            // para que no la tape.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
                 self.showOnboardingWindow()
             }
             playWelcomeSound()
+        } else {
+            // Quien ya usaba la app no vuelve a pasar por la bienvenida.
+            Defaults[.notchMacOnboardingCompleted] = true
         }
         
         previousScreens = NSScreen.screens
@@ -1742,6 +1734,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     
     
+    /// Monitores que arrancan al inicio y pueden pedir permisos (ver PermissionGate).
+    func startPermissionSensitiveMonitors() {
+        // Bring up the clipboard provider router so it can detect an external clipboard
+        // app (Maccy) and keep the app's own polling in step with the user's choice.
+        ClipboardProviderManager.shared.refreshDetectionStatus()
+
+        if Defaults[.enableScreenRecordingDetection] && !AppRuntimeEnvironment.isUITesting {
+            ScreenRecordingManager.shared.startMonitoring()
+        }
+        if Defaults[.enableDoNotDisturbDetection] && !AppRuntimeEnvironment.isUITesting {
+            dndManager.startMonitoring()
+        }
+        if !AppRuntimeEnvironment.isUITesting {
+            PrivacyIndicatorManager.shared.startMonitoring()
+            networkConnectivityManager.startMonitoring()
+        }
+    }
+
     private func showOnboardingWindow() {
         if onboardingWindowController == nil {
             let window = NSWindow(
@@ -1756,6 +1766,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.titleVisibility = .hidden
             window.contentView = NSHostingView(rootView: OnboardingView(
                 onFinish: {
+                    // NotchMac: a partir de aquí las funciones ya pueden pedir permisos.
+                    Defaults[.notchMacOnboardingCompleted] = true
+                    if Defaults[.enableLockScreenWeatherWidget] {
+                        LockScreenWeatherManager.shared.prepareLocationAccess()
+                    }
+                    DownloadManager.shared.startMonitoringIfNeeded()
+                    BluetoothAudioManager.shared.checkInitialDevices()
+                    self.startPermissionSensitiveMonitors()
                     window.orderOut(nil)
                     NSApp.setActivationPolicy(.accessory)
                     window.close()

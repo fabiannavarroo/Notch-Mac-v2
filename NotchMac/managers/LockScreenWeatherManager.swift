@@ -1256,6 +1256,7 @@ private final class LockScreenWeatherLocationProvider: NSObject, CLLocationManag
     }
 
     func prepareAuthorization() {
+        guard PermissionGate.canPromptAutomatically else { return }
         let status = CLLocationManager.authorizationStatus()
         if status == .notDetermined {
             manager.requestWhenInUseAuthorization()
@@ -1263,6 +1264,7 @@ private final class LockScreenWeatherLocationProvider: NSObject, CLLocationManag
     }
 
     func currentLocation() async -> CLLocation? {
+        guard PermissionGate.canPromptAutomatically else { return nil }
         let status = CLLocationManager.authorizationStatus()
         switch status {
         case .authorizedAlways, .authorizedWhenInUse:

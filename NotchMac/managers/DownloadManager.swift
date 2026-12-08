@@ -205,8 +205,12 @@ class DownloadManager {
     }
     
     init() {
-        requestDownloadsPermissionIfNeeded()
-        startMonitoringIfNeeded()
+        // NotchMac: leer Descargas muestra el aviso de acceso a la carpeta; no se
+        // hace hasta terminar la bienvenida (ver PermissionGate).
+        if PermissionGate.canPromptAutomatically {
+            requestDownloadsPermissionIfNeeded()
+            startMonitoringIfNeeded()
+        }
         
         Defaults.publisher(.enableDownloadListener)
             .sink { [weak self] _ in
@@ -217,7 +221,8 @@ class DownloadManager {
             }
     }
     
-    private func startMonitoringIfNeeded() {
+    func startMonitoringIfNeeded() {
+        guard PermissionGate.canPromptAutomatically else { return }
         if Defaults[.enableDownloadListener] {
             startMonitoring()
         } else {

@@ -589,7 +589,8 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     func closeHello() {
         guard !helloCloseScheduled else { return }
         helloCloseScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in
+        // La animación dura 4 s: se cierra un poco después para verla entera.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.8) { [weak self] in
             guard let self else { return }
             self.coordinator.firstLaunch = false
             withAnimation(self.animationLibrary.animation) {

@@ -248,6 +248,8 @@ final class NetworkConnectivityManager: NSObject, ObservableObject, CWEventDeleg
     /// CoreWLAN is the preferred source. `networksetup` is a permission-free
     /// fallback for macOS configurations where SSID access is privacy-redacted.
     private func currentWiFiName() -> String? {
+        // NotchMac: leer el SSID hace que macOS pida la ubicación; no antes de la bienvenida.
+        guard PermissionGate.canPromptAutomatically else { return nil }
         if let name = wiFiClient.interface()?.ssid()?.trimmingCharacters(in: .whitespacesAndNewlines),
            !name.isEmpty {
             return name

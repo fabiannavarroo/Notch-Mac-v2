@@ -176,7 +176,7 @@ class CalendarManager: ObservableObject {
         let status = EKEventStore.authorizationStatus(for: entity)
         // Calendar write-only permission still needs an explicit full-access
         // request before calendars can be listed or read.
-        if CalendarAccess.canRequest(status) {
+        if CalendarAccess.canRequest(status), PermissionGate.canPromptAutomatically {
             _ = await calendarService.requestAccess(to: entity)
         }
         await refreshAuthorization()

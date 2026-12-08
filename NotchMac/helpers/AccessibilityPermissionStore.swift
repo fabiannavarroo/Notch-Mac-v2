@@ -70,6 +70,8 @@ final class AccessibilityPermissionStore: ObservableObject {
     nonisolated static func requestAutomaticPromptIfNeeded() {
 #if canImport(ApplicationServices)
         guard !AppRuntimeEnvironment.isUITesting, !AXIsProcessTrusted() else { return }
+        // NotchMac: nada de avisos automáticos antes de terminar la bienvenida.
+        guard PermissionGate.canPromptAutomatically else { return }
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         guard Defaults[.didAutoPromptAccessibilityForBuild] != build else { return }
         Defaults[.didAutoPromptAccessibilityForBuild] = build

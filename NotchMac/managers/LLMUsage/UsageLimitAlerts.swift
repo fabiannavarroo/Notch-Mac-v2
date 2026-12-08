@@ -39,7 +39,7 @@ enum UsageLimitAlerts {
     }
 
     static func evaluate(_ results: [ProviderID: UsageResult]) {
-        guard Defaults[.llmUsageAlertsEnabled] else { return }
+        guard Defaults[.llmUsageAlertsEnabled], PermissionGate.canPromptAutomatically else { return }
         let threshold = Defaults[.llmUsageAlertThreshold]
 
         for (provider, result) in results {
