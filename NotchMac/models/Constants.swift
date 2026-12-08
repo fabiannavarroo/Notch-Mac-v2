@@ -29,7 +29,14 @@ import Foundation
 private let availableDirectories = FileManager
     .default
     .urls(for: .documentDirectory, in: .userDomainMask)
-let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+/// Carpeta de datos de NotchMac. Antes era ~/Documents, que pide permiso de carpeta
+/// y llenaba Documentos; ahora vive en Application Support.
+let documentsDirectory: URL = {
+    let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        .appendingPathComponent("NotchMac", isDirectory: true)
+    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}()
 let bundleIdentifier = Bundle.main.bundleIdentifier!
 let appVersion = "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))"
 
@@ -1016,8 +1023,7 @@ struct NoteItem: Codable, Identifiable, Defaults.Serializable, Hashable {
     
     // Directory for storing note image files
     static let noteImageDataDirectory: URL = {
-        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let notesDir = documentsPath.appendingPathComponent("NoteImages")
+        let notesDir = documentsDirectory.appendingPathComponent("NoteImages")
         try? FileManager.default.createDirectory(at: notesDir, withIntermediateDirectories: true)
         return notesDir
     }()
