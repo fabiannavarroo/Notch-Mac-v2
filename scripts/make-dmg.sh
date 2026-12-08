@@ -40,8 +40,16 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/
 
 VENV="$ROOT/build/dmg-venv"
 if [[ ! -x "$VENV/bin/dmgbuild" ]]; then
+  # dmgbuild 1.6.7 necesita Python 3.10+; el python3 del sistema puede ser 3.9.
+  PY=""
+  for candidate in /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+      PY="$candidate"; break
+    fi
+  done
+  [[ -n "$PY" ]] || { echo "Error: hace falta Python 3.10 o superior (brew install python)" >&2; exit 1; }
   echo "Instalando dmgbuild en $VENV…"
-  python3 -m venv "$VENV"
+  "$PY" -m venv "$VENV"
   "$VENV/bin/python" -m pip install --quiet --require-hashes -r "$ROOT/Configuration/dmg/requirements.txt"
 fi
 export PATH="$VENV/bin:$PATH"
