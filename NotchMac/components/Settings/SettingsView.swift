@@ -816,7 +816,6 @@ struct SettingsView: View {
             .clipboard,
             .shelf,
             .colorPicker,
-            .screenAssistant,
             .downloads,
             // Developer
             .stats,
@@ -1068,9 +1067,7 @@ struct SettingsView: View {
                 ClipboardSettings()
             }
         case .screenAssistant:
-            SettingsForm(tab: .screenAssistant) {
-                ScreenAssistantSettings()
-            }
+            EmptyView()
         case .colorPicker:
             SettingsForm(tab: .colorPicker) {
                 ColorPickerSettings()
@@ -7481,52 +7478,6 @@ struct Shortcuts: View {
                 Section {
                     HStack {
                         VStack(alignment: .leading) {
-                            KeyboardShortcuts.Recorder("Screen Assistant:", name: .screenAssistantPanel)
-                                .disabled(!enableShortcuts || !Defaults[.enableScreenAssistant])
-                            if !Defaults[.enableScreenAssistant] {
-                                Text("Screen Assistant feature is disabled")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 2)
-                            }
-                        }
-                        Spacer()
-                    }
-                } header: {
-                    Text("AI assistant")
-                } footer: {
-                    Text("Opens the AI assistant panel for file analysis and conversation. Default is Cmd+Shift+A. Only works when screen assistant feature is enabled.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                Section {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            KeyboardShortcuts.Recorder("Toggle Terminal Tab:", name: .toggleTerminalTab)
-                                .disabled(!enableShortcuts || !Defaults[.enableTerminalFeature])
-                            if !Defaults[.enableTerminalFeature] {
-                                Text("Terminal feature is disabled")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 2)
-                            }
-                        }
-                        Spacer()
-                    }
-                } header: {
-                    Text("Terminal")
-                } footer: {
-                    Text("Opens the terminal tab in the notch. Default is Ctrl+`. Only works when terminal feature is enabled.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                Section {
-                    HStack {
-                        VStack(alignment: .leading) {
                             KeyboardShortcuts.Recorder("Color Picker Panel:", name: .colorPickerPanel)
                                 .disabled(!enableShortcuts || !enableColorPickerFeature)
                             if !enableColorPickerFeature {
@@ -9222,205 +9173,6 @@ struct ClipboardSettings: View {
             if usesBuiltInClipboard && enableClipboardManager && !clipboardManager.isMonitoring {
                 clipboardManager.startMonitoring()
             }
-        }
-    }
-
-    private func timeAgoString(from date: Date) -> String {
-        let interval = Date().timeIntervalSince(date)
-
-        if interval < 60 {
-            return "Just now"
-        } else if interval < 3600 {
-            let minutes = Int(interval / 60)
-            return "\(minutes)m ago"
-        } else if interval < 86400 {
-            let hours = Int(interval / 3600)
-            return "\(hours)h ago"
-        } else {
-            let days = Int(interval / 86400)
-            return "\(days)d ago"
-        }
-    }
-}
-
-struct ScreenAssistantSettings: View {
-    @ObservedObject var screenAssistantManager = ScreenAssistantManager.shared
-    @Default(.enableScreenAssistant) var enableScreenAssistant
-    /// The key itself lives in the Keychain, so only its presence is mirrored
-    /// into view state — the secret is never held longer than an edit.
-    private let keyStore: AIKeyStoring = KeychainAIKeyStore.shared
-    @State private var hasGeminiApiKey = KeychainAIKeyStore.shared.hasKey(.gemini)
-    @State private var apiKeyText = ""
-    @State private var showingApiKey = false
-    /// Shown when the Keychain refuses a write or a delete. The field keeps its
-    /// text in that case so the entered key is not lost.
-    @State private var keyStoreError: String?
-
-    /// Writes the field to the Keychain — an empty field deletes the stored key,
-    /// which is the only way to remove one from here. Returns whether the field
-    /// and the disclosure may now be reset: on failure they must not be, or the
-    /// user is told nothing and loses what they typed.
-    private func commitGeminiKey() -> Bool {
-        let status = keyStore.save(apiKeyText, account: .gemini)
-        guard status == errSecSuccess else {
-            Logger.log(
-                "Could not write the Gemini key to the Keychain (OSStatus \(status)).",
-                category: .warning
-            )
-            keyStoreError = String(localized: "The key could not be saved to the Keychain.")
-            return false
-        }
-        keyStoreError = nil
-        hasGeminiApiKey = keyStore.hasKey(.gemini)
-        return true
-    }
-
-    private func highlightID(_ title: String) -> String {
-        SettingsTab.screenAssistant.highlightID(for: title)
-    }
-
-    var body: some View {
-        Form {
-            Section {
-                Defaults.Toggle(key: .enableScreenAssistant) {
-                    Text("Enable Screen Assistant")
-                }
-                .settingsHighlight(id: highlightID("Enable Screen Assistant"))
-            } header: {
-                Text("AI assistant")
-            } footer: {
-                Text("AI-powered assistant that can analyze files, images, and provide conversational help. Use Cmd+Shift+A to quickly access the assistant.")
-            }
-
-            if enableScreenAssistant {
-                Section {
-                    HStack {
-                        Text("Gemini API Key")
-                        Spacer()
-                        if hasGeminiApiKey {
-                            Text("••••••••")
-                                .foregroundColor(.green)
-                        } else {
-                            Text("Not Set")
-                                .foregroundColor(.red)
-                        }
-
-                        Button(showingApiKey ? "Hide" : (hasGeminiApiKey ? "Change" : "Set")) {
-                            if showingApiKey {
-                                guard commitGeminiKey() else { return }
-                                showingApiKey = false
-                                apiKeyText = ""
-                            } else {
-                                showingApiKey = true
-                                keyStoreError = nil
-                                apiKeyText = keyStore.value(.gemini)
-                            }
-                        }
-                    }
-
-                    if showingApiKey {
-                        VStack(alignment: .leading, spacing: 8) {
-                            SecureField("Enter your Gemini API Key", text: $apiKeyText)
-                                .textFieldStyle(.roundedBorder)
-
-                            Text("Get your free API key from Google AI Studio")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-
-                            if let keyStoreError {
-                                Label(keyStoreError, systemImage: "exclamationmark.triangle.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-
-                            HStack {
-                                Button("Open Google AI Studio") {
-                                    NSWorkspace.shared.open(URL(string: "https://aistudio.google.com/app/apikey")!)
-                                }
-                                .buttonStyle(.link)
-
-                                Spacer()
-
-                                Button(apiKeyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Remove" : "Save") {
-                                    guard commitGeminiKey() else { return }
-                                    showingApiKey = false
-                                    apiKeyText = ""
-                                }
-                                // Clearing the field and confirming is how a key is
-                                // removed, so an empty field is only invalid when
-                                // there is nothing stored to remove.
-                                .disabled(!hasGeminiApiKey && apiKeyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                            }
-                        }
-                    }
-
-                    HStack {
-                        Text("Attached Files")
-                        Spacer()
-                        Text("\(screenAssistantManager.attachedFiles.count)")
-                            .foregroundColor(.secondary)
-                    }
-
-                    HStack {
-                        Text("Recording Status")
-                        Spacer()
-                        Text(screenAssistantManager.isRecording ? "Recording" : "Ready")
-                            .foregroundColor(screenAssistantManager.isRecording ? .red : .secondary)
-                    }
-                } header: {
-                    Text("Configuration")
-                }
-
-                Section {
-                    Button("Clear All Files") {
-                        screenAssistantManager.clearAllFiles()
-                    }
-                    .foregroundColor(.red)
-                    .disabled(screenAssistantManager.attachedFiles.isEmpty)
-                } header: {
-                    Text("Actions")
-                } footer: {
-                    Text("Clear all files removes all attached files and audio recordings. This action is permanent.")
-                }
-
-                if !screenAssistantManager.attachedFiles.isEmpty {
-                    Section {
-                        ForEach(screenAssistantManager.attachedFiles) { file in
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Image(systemName: file.type.iconName)
-                                        .foregroundColor(.blue)
-                                        .frame(width: 16)
-                                    Text(file.type.displayName)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                    Spacer()
-                                    Text(timeAgoString(from: file.timestamp))
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                }
-                                Text(file.name)
-                                    .font(.system(.body, design: .monospaced))
-                                    .lineLimit(2)
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    } header: {
-                        Text("Attached files")
-                    }
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("Screen Assistant")
-        // The Keychain is not observable, so pick up keys saved elsewhere (the
-        // model selection panel) instead of showing a stale "Not Set".
-        .onAppear {
-            hasGeminiApiKey = keyStore.hasKey(.gemini)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .aiModelConfigurationChanged)) { _ in
-            hasGeminiApiKey = keyStore.hasKey(.gemini)
         }
     }
 

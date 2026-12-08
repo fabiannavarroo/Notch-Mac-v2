@@ -1507,7 +1507,7 @@ extension Defaults.Keys {
     static let enableThinkingMode = Key<Bool>("enableThinkingMode", default: false)
     static let localModelEndpoint = Key<String>("localModelEndpoint", default: "http://localhost:11434")
     /// Base URL for the OpenAI provider, so OpenAI-compatible proxies and servers can be used.
-    static let openaiBaseURL = Key<String>("openaiBaseURL", default: OpenAICompatibleEndpoint.defaultBaseURL)
+    static let openaiBaseURL = Key<String>("openaiBaseURL", default: "https://api.openai.com/v1")
     /// Model ID sent to the OpenAI provider instead of the picked model; empty uses the picked one.
     static let openaiCustomModelID = Key<String>("openaiCustomModelID", default: "")
 

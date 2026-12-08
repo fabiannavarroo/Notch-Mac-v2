@@ -740,6 +740,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // NotchMac no tiene asistente de IA: apágalo si un perfil antiguo lo activó.
+        if Defaults[.enableScreenAssistant] { Defaults[.enableScreenAssistant] = false }
         // NotchMac no usa el espejo con cámara: apágalo si quedó activado.
         if Defaults[.showMirror] { Defaults[.showMirror] = false }
         // NotchMac: avisos de límite de uso de IA.
@@ -984,12 +986,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }.store(in: &cancellables)
 
         Defaults.publisher(.enableColorPickerFeature, options: []).sink { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.updateFeatureShortcutAvailability()
-            }
-        }.store(in: &cancellables)
-
-        Defaults.publisher(.enableScreenAssistant, options: []).sink { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.updateFeatureShortcutAvailability()
             }
@@ -1595,11 +1591,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        KeyboardShortcuts.onKeyDown(for: .screenAssistantPanel) {
-            guard Defaults[.enableShortcuts], Defaults[.enableScreenAssistant] else { return }
-
-            ScreenAssistantPanelManager.shared.toggleScreenAssistantPanel()
-        }
     }
 
     @MainActor
@@ -1608,7 +1599,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // An external clipboard app owns the clipboard hotkey while it is selected.
         ClipboardProviderManager.shared.syncShortcutRegistration()
         updateShortcut(.colorPickerPanel, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableColorPickerFeature])
-        updateShortcut(.screenAssistantPanel, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableScreenAssistant])
         updateShortcut(.toggleTerminalTab, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableTerminalFeature])
         updateShortcut(.toggleCaffeinate, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableCaffeinate])
     }

@@ -208,6 +208,7 @@ struct ContentView: View {
     
 
     @State private var hoverTask: Task<Void, Never>?
+    @State private var dragCloseTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var lastHapticTime: Date = Date()
     @State private var hoverClickMonitor: Any?
@@ -2261,14 +2262,23 @@ struct ContentView: View {
                 .contentShape(Rectangle())
                 .onDrop(of: [.data], isTargeted: $vm.dragDetectorTargeting) { _ in true }
                 .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
-                    if isTargeted, vm.notchState == .closed {
-                        openNotch(target: .shelf)
-                    } else if !isTargeted {
+                    // NotchMac: al pasar del notch a una casilla de la zona de acciones
+                    // hay un instante sin ninguna zona activa; cerrar al momento cerraba
+                    // el notch a mitad de arrastre. Se espera un poco antes de cerrar.
+                    dragCloseTask?.cancel()
+                    if isTargeted {
+                        if vm.notchState == .closed {
+                            openNotch(target: .shelf)
+                        }
+                        return
+                    }
+                    dragCloseTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(500))
+                        guard !Task.isCancelled, !vm.anyDropZoneTargeting else { return }
                         if vm.dropEvent {
                             vm.dropEvent = false
                             return
                         }
-
                         vm.dropEvent = false
                         if !shouldPreventAutoClose() {
                             vm.close()

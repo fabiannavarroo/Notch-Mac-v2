@@ -172,7 +172,7 @@ func applyProfileSettings(_ profiles: Set<String>) {
         Defaults[.enableColorPickerFeature] = true
         Defaults[.enableStatsFeature] = true
         Defaults[.enableTimerFeature] = true
-        Defaults[.enableScreenAssistant] = true
+        Defaults[.enableScreenAssistant] = false
         Defaults[.showMirror] = false
         Defaults[.enableMinimalisticUI] = false
     }
