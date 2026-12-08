@@ -33,6 +33,7 @@ class BoringViewModel: NSObject, ObservableObject {
     @Published var isHoveringCalendar: Bool = false
     @Published var isBatteryPopoverActive: Bool = false
     @Published var isAudioPopoverActive: Bool = false
+    @Published var isStatsPopoverActive: Bool = false
 
     @Published var screenUUID: String?
 

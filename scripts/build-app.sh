@@ -11,7 +11,7 @@ APP_PATH="$DERIVED/Build/Products/Debug/${APP_NAME}.app"
 cd "$ROOT_DIR"
 
 # Kill running instance (silent if not running)
-pkill -x "$APP_NAME" 2>/dev/null || true
+pkill -9 -f "$APP_NAME.app/Contents/MacOS/$APP_NAME" 2>/dev/null || true
 
 # Build (quiet — only errors)
 xcodebuild \

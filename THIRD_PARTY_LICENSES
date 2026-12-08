@@ -1,4 +1,16 @@
 -----------------------------------------------------------------------------
+                  GNU General Public License v3.0
+        applies to:
+        - Atoll (DynamicIsland), Copyright (C) 2024-2026 Atoll Contributors
+          https://github.com/Ebullioscopic/Atoll
+          Código portado a NotchMac/Features/ (estadísticas del sistema y
+          monitor de uso de IA). Cada fichero conserva su cabecera original.
+          Atoll a su vez deriva de boring.notch (GPL-3.0). No se usan
+          recursos gráficos, nombres ni marcas de Atoll.
+          Texto completo de la licencia: ./LICENSE
+-----------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------
                         BSD 3-Clause License
         applies to:
         - MediaRemoteAdapter, Copyright (c) 2025, Jonas van den Berg and contributors

@@ -20,6 +20,7 @@ let openNotchSize: CGSize = .init(width: 640, height: 190)
 // like the other interfaces — only the height grows. The host window grows to fit
 // (transparent areas pass clicks through, so the extra height never blocks clicks).
 let summaryNotchSize: CGSize = .init(width: openNotchSize.width, height: 380)
+// La pestaña de estadísticas con dos filas mide 190 + 132 = 322 pt: cabe en la ventana (380).
 let windowSize: CGSize = .init(
     width: max(openNotchSize.width, summaryNotchSize.width),
     height: max(openNotchSize.height, summaryNotchSize.height) + shadowPadding
@@ -30,6 +31,7 @@ let windowSize: CGSize = .init(
 @MainActor func notchOpenSize(for view: NotchViews) -> CGSize {
     switch view {
     case .summary: return summaryNotchSize
+    case .stats: return statsNotchSize
     default: return openNotchSize
     }
 }

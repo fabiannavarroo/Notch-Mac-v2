@@ -21,6 +21,7 @@ struct TabSelectionView: View {
     @Default(.showTimerModule) private var showTimer
     @Default(.enableAirPodsWidget) private var showAirPods
     @Default(.airPodsDebugAlwaysShow) private var airPodsDebugAlwaysShow
+    @Default(.enableStatsFeature) private var showStats
     @ObservedObject private var airPods = AirPodsManager.shared
     @Namespace var animation
     var body: some View {
@@ -57,6 +58,9 @@ struct TabSelectionView: View {
         }
         if showTimer {
             base.append(TabModel(label: "Pomodoro", icon: "timer", view: .focus))
+        }
+        if showStats {
+            base.append(TabModel(label: "Stats", icon: "chart.xyaxis.line", view: .stats))
         }
         if AirPodsModule.visible && showAirPods && (airPods.state != nil || airPodsDebugAlwaysShow) {
             base.append(TabModel(label: "AirPods", icon: "airpods", view: .airpods))

@@ -57,6 +57,7 @@ struct ContentView: View {
     @Default(.liveActivityAlbumArtShadow) var liveActivityAlbumArtShadow
     @Default(.showMusicModule) var showMusicModule
     @Default(.showTimerModule) var showTimerModule
+    @Default(.enableStatsFeature) var enableStatsFeature
     @Default(.boringShelf) var showShelfModule
     @Default(.showCalendar) var showCalendarModule
     @Default(.showBatteryIndicator) var showBatteryModule
@@ -272,13 +273,13 @@ struct ContentView: View {
                             }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
-                        if vm.notchState == .open && !isHovering && !vm.isBatteryPopoverActive && !vm.isAudioPopoverActive {
+                        if vm.notchState == .open && !isHovering && !vm.isBatteryPopoverActive && !vm.isAudioPopoverActive && !vm.isStatsPopoverActive {
                             hoverTask?.cancel()
                             hoverTask = Task {
                                 try? await Task.sleep(for: .milliseconds(100))
                                 guard !Task.isCancelled else { return }
                                 await MainActor.run {
-                                    if self.vm.notchState == .open && !self.isHovering && !self.vm.isBatteryPopoverActive && !self.vm.isAudioPopoverActive && !SharingStateManager.shared.preventNotchClose {
+                                    if self.vm.notchState == .open && !self.isHovering && !self.vm.isBatteryPopoverActive && !self.vm.isAudioPopoverActive && !self.vm.isStatsPopoverActive && !SharingStateManager.shared.preventNotchClose {
                                         self.vm.close()
                                     }
                                 }
@@ -286,6 +287,12 @@ struct ContentView: View {
                         }
                     }
                     .onChange(of: vm.notchState) { _, newState in
+                        // Las estadísticas solo se muestrean con el notch abierto en su pestaña.
+                        StatsManager.shared.updateMonitoringState(
+                            notchIsOpen: newState == .open,
+                            currentView: coordinator.currentView == .stats ? "stats" : "other",
+                            source: vm
+                        )
                         if newState == .closed && isHovering {
                             withAnimation {
                                 isHovering = false
@@ -293,6 +300,11 @@ struct ContentView: View {
                         }
                     }
                     .onChange(of: coordinator.currentView) { _, newView in
+                        StatsManager.shared.updateMonitoringState(
+                            notchIsOpen: vm.notchState == .open,
+                            currentView: newView == .stats ? "stats" : "other",
+                            source: vm
+                        )
                         // Resize the open notch to fit the active view (the PDF summary
                         // needs more room than the standard layout).
                         guard vm.notchState == .open else { return }
@@ -315,13 +327,13 @@ struct ContentView: View {
                         }
                     }
                     .onChange(of: vm.isAudioPopoverActive) {
-                        if !vm.isAudioPopoverActive && !isHovering && vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
+                        if !vm.isAudioPopoverActive && !vm.isStatsPopoverActive && !isHovering && vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
                             hoverTask?.cancel()
                             hoverTask = Task {
                                 try? await Task.sleep(for: .milliseconds(100))
                                 guard !Task.isCancelled else { return }
                                 await MainActor.run {
-                                    if !self.vm.isAudioPopoverActive && !self.isHovering && self.vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
+                                    if !self.vm.isAudioPopoverActive && !self.vm.isStatsPopoverActive && !self.isHovering && self.vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
                                         self.vm.close()
                                     }
                                 }
@@ -638,6 +650,17 @@ struct ContentView: View {
                 }
             case .summary:
                 AppleIntelligencePDFSummaryOverlay()
+            case .stats:
+                if enableStatsFeature {
+                    NotchStatsView()
+                } else {
+                    NotchHomeView(
+                        albumArtNamespace: albumArtNamespace,
+                        horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
+                        isHoveringMusicArea: $isHoveringMusicArea
+                    )
+                    .onAppear { coordinator.currentView = .home }
+                }
             }
         }
         .transition(
@@ -950,7 +973,7 @@ struct ContentView: View {
                         self.isHovering = false
                     }
                     
-                    if self.vm.notchState == .open && !self.vm.isBatteryPopoverActive && !self.vm.isAudioPopoverActive && !SharingStateManager.shared.preventNotchClose {
+                    if self.vm.notchState == .open && !self.vm.isBatteryPopoverActive && !self.vm.isAudioPopoverActive && !self.vm.isStatsPopoverActive && !SharingStateManager.shared.preventNotchClose {
                         self.vm.close()
                     }
                 }
