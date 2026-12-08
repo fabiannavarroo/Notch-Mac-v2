@@ -1,51 +1,38 @@
-//
-//  Color+AccentColor.swift
-//  boringNotch
-//
-//  Created by Alexander on 2025-10-24.
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
+#if os(macOS)
 import SwiftUI
 import Defaults
 
 extension Color {
+    /// Returns the accent color configured in settings, falling back to the system accent color.
     static var effectiveAccent: Color {
-        if Defaults[.useCustomAccentColor],
-           let colorData = Defaults[.customAccentColorData],
-           let nsColor = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: colorData) {
-            return Color(nsColor: nsColor)
-        }
-        return .accentColor
+        Defaults[.accentColor]
     }
     
-    /// Returns a darker version of the accent color suitable for backgrounds
+    /// Returns a subtle background variant of the accent color.
     static var effectiveAccentBackground: Color {
-        if Defaults[.useCustomAccentColor],
-           let colorData = Defaults[.customAccentColorData],
-           let nsColor = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: colorData) {
-            return Color(nsColor: nsColor.withSystemEffect(.disabled))
-        }
-        return Color.effectiveAccent.opacity(0.25)
+        Defaults[.accentColor].opacity(0.25)
     }
 }
-
-extension NSColor {
-    static var effectiveAccent: NSColor {
-        if Defaults[.useCustomAccentColor],
-           let colorData = Defaults[.customAccentColorData],
-           let nsColor = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: colorData) {
-            return nsColor
-        }
-        return NSColor.controlAccentColor
-    }
-    
-    /// Returns a darker version of the accent color as NSColor suitable for backgrounds
-    static var effectiveAccentBackground: NSColor {
-        if Defaults[.useCustomAccentColor],
-           let colorData = Defaults[.customAccentColorData],
-           let nsColor = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: colorData) {
-            return nsColor.withSystemEffect(.disabled)
-        }
-        return NSColor.controlAccentColor.withAlphaComponent(0.25)
-    }
-}
+#endif

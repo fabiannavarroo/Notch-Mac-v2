@@ -1,13 +1,57 @@
-    //
-    //  DataTypes+Extensions.swift
-    //  boringNotch
-    //
-    //  Created by Harsh Vardhan  Goswami  on 27/08/24.
-    //
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import Foundation
+import os
 
+/// Shared `DateFormatter`s for hot paths such as SwiftUI bodies, so a formatter
+/// isn't allocated per cell per render. Formatters use the current locale and
+/// time zone, so the cache is dropped whenever either changes.
+enum CachedDateFormatter {
+    private static let storage = OSAllocatedUnfairLock(uncheckedState: [String: DateFormatter]())
+    private static let invalidationObservers: [NSObjectProtocol] = [
+        NSLocale.currentLocaleDidChangeNotification,
+        .NSSystemTimeZoneDidChange
+    ].map { name in
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+            storage.withLockUnchecked { $0.removeAll() }
+        }
+    }
 
+    static func formatter(_ key: String, configure: (DateFormatter) -> Void) -> DateFormatter {
+        _ = invalidationObservers
+        return storage.withLockUnchecked { cache in
+            if let cached = cache[key] { return cached }
+            let formatter = DateFormatter()
+            configure(formatter)
+            cache[key] = formatter
+            return formatter
+        }
+    }
+
+    static func string(from date: Date, format: String) -> String {
+        formatter(format) { $0.dateFormat = format }.string(from: date)
+    }
+}
 
 extension Date {
     static var yesterday: Date { return Date().dayBefore }
@@ -23,22 +67,16 @@ extension Date {
     }
     
     var date: String {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "dd"
-        return dateFormatter.string(from: self)
+        CachedDateFormatter.string(from: self, format: "dd")
     }
     
     var month: String {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "MMMM"
-        return dateFormatter.string(from: self)
+        CachedDateFormatter.string(from: self, format: "MMMM")
     }
     
     func dayOfTheWeek(dayOfWeek: Int) -> String {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "EEE"
         let date = Calendar.current.date(bySetting: .weekday, value: dayOfWeek, of: self) ?? self
-        return dateFormatter.string(from: date)
+        return CachedDateFormatter.string(from: date, format: "EEE")
     }
 }
 

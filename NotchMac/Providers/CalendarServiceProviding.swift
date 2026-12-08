@@ -1,47 +1,86 @@
-//
-//  CalendarServiceProvider.swift
-//  Calendr
-//
-//  Created by Paker on 31/12/20.
-//  Original source: Original source: https://github.com/pakerwreah/Calendr
-//  Modified by Alexander on 08/06/25
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import Foundation
-@preconcurrency import EventKit
+import EventKit
 
 protocol CalendarServiceProviding {
-    func requestAccess(to type: EKEntityType) async throws -> Bool
+    func requestAccess() async -> Bool
+    func requestAccess(to type: EKEntityType) async -> Bool
     func calendars() async -> [CalendarModel]
     func events(from start: Date, to end: Date, calendars: [String]) async -> [EventModel]
+    func setReminderCompleted(reminderID: String, completed: Bool) async
 }
 
 class CalendarService: CalendarServiceProviding {
     private let store = EKEventStore()
+
+    /// EventKit can only fetch reminders list by list, not by due date, so
+    /// every fetch loads every reminder ever written, completed ones included.
+    /// That took seconds per date change on large libraries (#513), so the
+    /// reminders that have a due date are kept here until the store changes.
+    private let reminderCacheLock = NSLock()
+    private var cachedReminders: [EventModel]?
+    private var reminderCacheGeneration = 0
+
+    /// Drops the reminder cache; call when the event store reports a change.
+    func invalidateReminderCache() {
+        reminderCacheLock.withLock {
+            cachedReminders = nil
+            reminderCacheGeneration &+= 1
+        }
+    }
     
     @MainActor
-    func requestAccess(to type: EKEntityType) async throws -> Bool {
-        if #available(macOS 14.0, *) {
-            switch type {
-            case .event:
-                return try await store.requestFullAccessToEvents()
-            case .reminder:
-                return try await store.requestFullAccessToReminders()
-            @unknown default:
-                return false
-            }
-        } else {
-            return try await store.requestAccess(to: type)
+    func requestAccess() async -> Bool {
+        let eventsAccess = await requestAccess(to: .event)
+        let remindersAccess = await requestAccess(to: .reminder)
+        return eventsAccess || remindersAccess
+    }
+
+    @MainActor
+    func requestAccess(to type: EKEntityType) async -> Bool {
+        do {
+            return try await performAccessRequest(for: type)
+        } catch {
+            print("Calendar access error: \(error)")
+            return false
+        }
+    }
+
+    private func performAccessRequest(for type: EKEntityType) async throws -> Bool {
+        switch type {
+        case .event:
+            return try await store.requestFullAccessToEvents()
+        case .reminder:
+            return try await store.requestFullAccessToReminders()
+        @unknown default:
+            return false
         }
     }
     
     private func hasAccess(to entityType: EKEntityType) -> Bool {
         let status = EKEventStore.authorizationStatus(for: entityType)
-        if #available(macOS 14.0, *) {
-            return status == .fullAccess
-        } else {
-            return status == .authorized
-        }
+        return CalendarAccess.canRead(status)
     }
     
     func calendars() async -> [CalendarModel] {
@@ -55,58 +94,61 @@ class CalendarService: CalendarServiceProviding {
     }
     
     func events(from start: Date, to end: Date, calendars ids: [String]) async -> [EventModel] {
-        let allCalendars = await self.calendars()
-        let filteredCalendars = allCalendars.filter { ids.isEmpty || ids.contains($0.id) }
-        let ekCalendars = filteredCalendars.compactMap { calendarModel in
-            store.calendars(for: .event).first { $0.calendarIdentifier == calendarModel.id } ??
-            store.calendars(for: .reminder).first { $0.calendarIdentifier == calendarModel.id }
+        let wanted = Set(ids)
+        func isWanted(_ calendar: EKCalendar) -> Bool {
+            wanted.isEmpty || wanted.contains(calendar.calendarIdentifier)
         }
         
         var events: [EventModel] = []
         
         // Fetch regular events
         if hasAccess(to: .event) {
-            let eventCalendars = ekCalendars.filter { store.calendars(for: .event).contains($0) }
-            let predicate = store.predicateForEvents(withStart: start, end: end, calendars: eventCalendars)
-            let ekEvents = store.events(matching: predicate)
-            events.append(contentsOf: ekEvents.compactMap { EventModel(from: $0) })
+            let eventCalendars = store.calendars(for: .event).filter(isWanted)
+            if !eventCalendars.isEmpty {
+                let predicate = store.predicateForEvents(withStart: start, end: end, calendars: eventCalendars)
+                let ekEvents = store.events(matching: predicate)
+                events.append(contentsOf: ekEvents.compactMap { EventModel(from: $0) })
+            }
         }
         
         // Fetch reminders
         if hasAccess(to: .reminder) {
-            let reminderCalendars = ekCalendars.filter { store.calendars(for: .reminder).contains($0) }
-            events.append(contentsOf: await fetchReminders(from: start, to: end, calendars: reminderCalendars))
+            let reminders = await remindersWithDueDates()
+            events.append(contentsOf: reminders.filter { reminder in
+                (wanted.isEmpty || wanted.contains(reminder.calendar.id))
+                    && reminder.start >= start
+                    && reminder.start <= end
+            })
         }
         
         return events.sorted { $0.start < $1.start }
     }
     
-    private func fetchReminders(from start: Date, to end: Date, calendars: [EKCalendar]) async -> [EventModel] {
-        return await withCheckedContinuation { continuation in
-            // Create predicate for reminders with due dates in the specified range
+    /// Every reminder with a due date, from the cache when it is still valid.
+    private func remindersWithDueDates() async -> [EventModel] {
+        let (cached, generation) = reminderCacheLock.withLock { (cachedReminders, reminderCacheGeneration) }
+        if let cached { return cached }
+
+        let calendars = store.calendars(for: .reminder)
+        guard !calendars.isEmpty else { return [] }
+
+        let fetched: [EventModel] = await withCheckedContinuation { continuation in
             let predicate = store.predicateForReminders(in: calendars)
-            
             store.fetchReminders(matching: predicate) { reminders in
-                
-                let filteredReminders = (reminders ?? []).filter { reminder in
-                    // Check if reminder has a due date within our range
-                    guard let dueDate = reminder.dueDateComponents?.date else {
-                        return false
-                    }
-                    
-                    return dueDate >= start && dueDate <= end
-                }
-                
-                // Convert to EventModel
-                let eventModels = filteredReminders.compactMap { reminder in
-                    EventModel(from: reminder)
-                }
-                
-                continuation.resume(returning: eventModels)
+                continuation.resume(returning: (reminders ?? []).compactMap { EventModel(from: $0) })
             }
         }
+
+        reminderCacheLock.withLock {
+            // A change that arrived mid-fetch may not be in this result.
+            if generation == reminderCacheGeneration {
+                cachedReminders = fetched
+            }
+        }
+        return fetched
     }
-    
+
+    @MainActor
     func setReminderCompleted(reminderID: String, completed: Bool) async {
         guard let reminder = store.calendarItem(withIdentifier: reminderID) as? EKReminder else { return }
         reminder.isCompleted = completed
@@ -115,6 +157,7 @@ class CalendarService: CalendarServiceProviding {
         } catch {
             print("Failed to update reminder completion: \(error)")
         }
+        invalidateReminderCache()
     }
 }
 
@@ -123,8 +166,8 @@ class CalendarService: CalendarServiceProviding {
 extension CalendarModel {
     init(from calendar: EKCalendar) {
         self.init(
+            accountName: calendar.accountTitle,
             id: calendar.calendarIdentifier,
-            account: calendar.accountTitle,
             title: calendar.title,
             color: calendar.color,
             isSubscribed: calendar.isSubscribed || calendar.isDelegate,
@@ -151,7 +194,8 @@ extension EventModel {
             participants: .init(from: event),
             timeZone: calendar.isSubscribed || calendar.isDelegate ? nil : event.timeZone,
             hasRecurrenceRules: event.hasRecurrenceRules || event.isDetached,
-            priority: nil
+            priority: nil,
+            conferenceURL: event.extractConferenceURL()
         )
     }
     
@@ -175,7 +219,8 @@ extension EventModel {
             participants: [],
             timeZone: calendar.isSubscribed || calendar.isDelegate ? nil : reminder.timeZone,
             hasRecurrenceRules: reminder.hasRecurrenceRules,
-            priority: .init(from: reminder.priority)
+            priority: .init(from: reminder.priority),
+            conferenceURL: nil
         )
     }
 }
@@ -243,22 +288,18 @@ extension Priority {
 
 // MARK: - Helper Extensions
 
-private extension EKCalendar {
+extension EKCalendar {
     var accountTitle: String {
         switch source.sourceType {
         case .local, .subscribed, .birthdays:
-            return "Other"
+            return String(localized: "Other")
         default:
             return source.title
         }
     }
     
     var isDelegate: Bool {
-        if #available(macOS 13.0, *) {
-            return source.isDelegate
-        } else {
-            return false
-        }
+        return source.isDelegate
     }
 }
 
@@ -273,6 +314,60 @@ private extension EKEvent {
         let startOfDay = calendar.startOfDay(for: startDate)
         let endOfDay = calendar.dateInterval(of: .day, for: endDate)?.end
         return startDate == startOfDay && endDate == endOfDay
+    }
+    
+    /// Extract conference call URL from various sources
+    func extractConferenceURL() -> URL? {
+        // First try the URL field if it's a conference URL
+        if let eventURL = url, isConferenceURL(eventURL) {
+            return eventURL
+        }
+        
+        // Then try to extract from location field
+        if let location = location, let conferenceURL = extractURLFromText(location) {
+            return conferenceURL
+        }
+        
+        // Finally try to extract from notes
+        if let notes = notes, let conferenceURL = extractURLFromText(notes) {
+            return conferenceURL
+        }
+        
+        return nil
+    }
+    
+    /// Check if a URL is likely a conference URL
+    private func isConferenceURL(_ url: URL) -> Bool {
+        let host = url.host?.lowercased() ?? ""
+        let conferenceHosts = [
+            "zoom.us",
+            "teams.microsoft.com",
+            "meet.google.com",
+            "webex.com",
+            "gotomeeting.com",
+            "bluejeans.com",
+            "whereby.com",
+            "meet.jit.si",
+            "discord.gg",
+            "discord.com",
+            "facetime.apple.com"
+        ]
+        
+        return conferenceHosts.contains { host.contains($0) }
+    }
+    
+    /// Extract first valid conference URL from text
+    private func extractURLFromText(_ text: String) -> URL? {
+        let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        let matches = detector?.matches(in: text, options: [], range: NSRange(text.startIndex..., in: text))
+        
+        for match in matches ?? [] {
+            if let url = match.url, isConferenceURL(url) {
+                return url
+            }
+        }
+        
+        return nil
     }
 }
 

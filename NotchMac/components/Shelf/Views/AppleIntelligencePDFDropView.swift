@@ -27,7 +27,7 @@ final class AppleIntelligencePDFState: ObservableObject {
     @Published var fileName: String = ""
     @Published var summary: String = ""
     @Published var context: String = ""
-    @Published var messages: [ChatMessage] = []
+    @Published var messages: [PDFChatMessage] = []
     @Published var isAsking: Bool = false
 
     private let askTimeoutNanoseconds: UInt64 = 30_000_000_000
@@ -55,7 +55,7 @@ final class AppleIntelligencePDFState: ObservableObject {
         let question = rawQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isAsking else { return }
         guard !context.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            messages.append(ChatMessage(role: .assistant, text: "No hay texto del PDF para responder."))
+            messages.append(PDFChatMessage(role: .assistant, text: "No hay texto del PDF para responder."))
             return
         }
 
@@ -64,7 +64,7 @@ final class AppleIntelligencePDFState: ObservableObject {
 
         let history = messages
         let documentContext = context
-        messages.append(ChatMessage(role: .user, text: question))
+        messages.append(PDFChatMessage(role: .user, text: question))
         isAsking = true
         askGeneration += 1
         let generation = askGeneration
@@ -101,7 +101,7 @@ final class AppleIntelligencePDFState: ObservableObject {
         askTask = nil
         askTimeoutTask = nil
         isAsking = false
-        messages.append(ChatMessage(
+        messages.append(PDFChatMessage(
             role: .assistant,
             text: "Tiempo de espera agotado. Apple Intelligence no respondió; prueba otra pregunta más concreta."
         ))
@@ -117,12 +117,12 @@ final class AppleIntelligencePDFState: ObservableObject {
         switch result {
         case .success(let answer):
             let clean = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-            messages.append(ChatMessage(
+            messages.append(PDFChatMessage(
                 role: .assistant,
                 text: clean.isEmpty ? "No tengo una respuesta para eso en el documento." : clean
             ))
         case .failure(let error):
-            messages.append(ChatMessage(role: .assistant, text: "\(error.localizedDescription)"))
+            messages.append(PDFChatMessage(role: .assistant, text: "\(error.localizedDescription)"))
         }
     }
 
@@ -139,9 +139,9 @@ final class AppleIntelligencePDFState: ObservableObject {
 @MainActor
 struct AppleIntelligencePDFDropView: View {
     var size: CGFloat = 110
-    @EnvironmentObject private var vm: BoringViewModel
+    @EnvironmentObject private var vm: DynamicIslandViewModel
     @ObservedObject private var state = AppleIntelligencePDFState.shared
-    @ObservedObject private var coordinator = BoringViewCoordinator.shared
+    @ObservedObject private var coordinator = DynamicIslandViewCoordinator.shared
     @State private var isTargeted: Bool = false
     @State private var glowPulse: Bool = false
 
@@ -274,9 +274,9 @@ struct AppleIntelligencePDFDropView: View {
     }
 
     /// Resume un PDF y abre el panel de resumen. Compartido con la zona de soltar.
-    @MainActor static func summarize(url: URL, vm: BoringViewModel) async {
+    @MainActor static func summarize(url: URL, vm: DynamicIslandViewModel) async {
         let state = AppleIntelligencePDFState.shared
-        let coordinator = BoringViewCoordinator.shared
+        let coordinator = DynamicIslandViewCoordinator.shared
         let manager = AppleIntelligenceManager.shared
         guard !state.isProcessing else { return }
         state.reset()

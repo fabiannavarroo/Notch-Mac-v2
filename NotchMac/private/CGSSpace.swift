@@ -1,19 +1,31 @@
-//
-//  CGSSpace.swift
-//  boringNotch
-//
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at http://mozilla.org/MPL/2.0/.
-//
-// Original source: https://github.com/avaidyam/Parrot/
-// Modified by Alexander on 2024-10-27
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import AppKit
 
 /// Small Spaces API wrapper.
 public final class CGSSpace {
     private let identifier: CGSSpaceID
+    private let createdByInit: Bool
 
     public var windows: Set<NSWindow> = [] {
         didSet {
@@ -35,11 +47,22 @@ public final class CGSSpace {
         self.identifier = CGSSpaceCreate(_CGSDefaultConnection(), flag, nil)
         CGSSpaceSetAbsoluteLevel(_CGSDefaultConnection(), self.identifier, level)
         CGSShowSpaces(_CGSDefaultConnection(), [self.identifier])
+        self.createdByInit = true // Mark as created by the first init
+    }
+
+    public init(id: UInt64) {
+        let flag = 0x1 // this value MUST be 1, otherwise, Finder decides to draw desktop icons
+        self.identifier = id
+        CGSShowSpaces(_CGSDefaultConnection(), [self.identifier])
+        self.createdByInit = false // Mark as created externally
     }
 
     deinit {
         CGSHideSpaces(_CGSDefaultConnection(), [self.identifier])
-        CGSSpaceDestroy(_CGSDefaultConnection(), self.identifier)
+        // Only call CGSSpaceDestroy if the space was created by the first init
+        if createdByInit {
+            CGSSpaceDestroy(_CGSDefaultConnection(), self.identifier)
+        }
     }
 }
 

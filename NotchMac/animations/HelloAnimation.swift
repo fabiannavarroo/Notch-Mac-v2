@@ -1,9 +1,24 @@
-//
-//  HelloAnimation.swift
-//  boringNotch
-//
-//  Created by Harsh Vardhan  Goswami  on 08/08/24.
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import SwiftUI
 
@@ -98,55 +113,21 @@ struct GlowingSnake<
 
 struct HelloAnimation: View {
     @State private var progress: Double = 0.0
-    @State private var revealContent = false
-    
-    var onFinish: () -> Void
     
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(.white.opacity(0.12), lineWidth: 1)
-                .frame(width: 250, height: 54)
-
-            GlowingSnake(
-                progress: progress,
-                fill: .hello,
-                lineWidth: 5,
-                blurRadius: 7.0,
-                shape: { RoundedRectangle(cornerRadius: 18, style: .continuous) }
-            )
-            .frame(width: 250, height: 54)
-
-            HStack(spacing: 10) {
-                Image("logo2")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 24, height: 24)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                Text("NotchMac")
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-            }
-            .opacity(revealContent ? 1 : 0)
-            .scaleEffect(revealContent ? 1 : 0.94)
-        }
-        .task {
-            try? await Task.sleep(for: .seconds(0.6))
-            
+        GlowingSnake(
+            progress: progress,
+            fill: .hello,
+            lineWidth: 8,
+            blurRadius: 8.0,
+            shape: { HelloShape() }
+        )
+        .onAppear {
             withAnimation(
-                .easeInOut(duration: 1.15)
+                .easeInOut(duration: 4.0)
             ) {
                 progress = 1.0
             }
-
-            try? await Task.sleep(for: .milliseconds(520))
-
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
-                revealContent = true
-            }
-
-            try? await Task.sleep(for: .seconds(1.35))
-            onFinish()
         }
     }
 }
@@ -177,6 +158,6 @@ extension View where Self: Shape {
 }
 
 #Preview {
-    HelloAnimation(onFinish: {})
+    HelloAnimation()
         .frame(width: 300, height: 100)
 }

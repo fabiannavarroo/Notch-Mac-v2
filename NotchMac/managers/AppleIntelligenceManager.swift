@@ -19,7 +19,7 @@ import Vision
 import FoundationModels
 #endif
 
-struct ChatMessage: Identifiable, Equatable, Hashable {
+struct PDFChatMessage: Identifiable, Equatable, Hashable {
     enum Role { case user, assistant }
     let id: UUID
     let role: Role
@@ -203,7 +203,7 @@ final class AppleIntelligenceManager {
     /// instructions, document + history carried in the *prompt*, fresh session,
     /// non-streaming `respond`) because that path is proven to work — putting a large
     /// document in the session `instructions` is what made earlier attempts hang.
-    func ask(question: String, context: String, history: [ChatMessage]) async throws -> String {
+    func ask(question: String, context: String, history: [PDFChatMessage]) async throws -> String {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *), isAvailable {
             let instructions = """

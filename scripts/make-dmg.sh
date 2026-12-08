@@ -17,11 +17,7 @@ DERIVED="$ROOT/build/Release"
 
 sign_app() {
   local app="$1"
-  local helper="$app/Contents/XPCServices/BoringNotchXPCHelper.xpc"
-  if [[ -d "$helper" ]]; then
-    codesign --force --sign - --entitlements "$ROOT/BoringNotchXPCHelper/BoringNotchXPCHelper.entitlements" "$helper" >/dev/null
-  fi
-  for fw in "$app"/Contents/Frameworks/*.framework "$app"/Contents/Frameworks/*.dylib; do
+  for fw in "$app"/Contents/Helpers/* "$app"/Contents/Frameworks/*.framework "$app"/Contents/Frameworks/*.dylib; do
     [[ -e "$fw" ]] || continue
     codesign --force --sign - "$fw" >/dev/null
   done

@@ -1,9 +1,24 @@
-//
-//  YouTubeMusicNetworking.swift
-//  boringNotch
-//
-//  Created by Alexander on 2025-09-14.
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import Foundation
 
@@ -28,7 +43,7 @@ final class YouTubeMusicHTTPClient: ObservableObject {
     
     // MARK: - Authentication
     func authenticate() async throws -> String {
-        guard let url = URL(string: "\(baseURL)/auth/boringNotch") else {
+        guard let url = URL(string: "\(baseURL)/auth/DynamicIsland") else {
             throw YouTubeMusicError.invalidURL
         }
 
@@ -50,25 +65,6 @@ final class YouTubeMusicHTTPClient: ObservableObject {
             token: token
         )
         return try Self.decoder.decode(PlaybackResponse.self, from: data)
-    }
-
-    // MARK: - Like / Favourites
-    struct LikeStateResponse: Decodable, Sendable {
-        let state: String?
-    }
-
-
-    func getLikeState(token: String) async throws -> LikeStateResponse {
-        let data = try await sendCommand(endpoint: "/like-state", method: "GET", token: token)
-        return try Self.decoder.decode(LikeStateResponse.self, from: data)
-    }
-
-    func toggleLike(token: String) async throws -> Data {
-        return try await sendCommand(endpoint: "/like", method: "POST", token: token)
-    }
-
-    func toggleDislike(token: String) async throws -> Data {
-        return try await sendCommand(endpoint: "/dislike", method: "POST", token: token)
     }
     
     // MARK: - Commands
@@ -135,13 +131,20 @@ actor YouTubeMusicWebSocketClient {
     private var task: URLSessionWebSocketTask?
     private let session: URLSession
     private let onMessage: @Sendable (Data) async -> Void
-    private let onDisconnect: @Sendable () async -> Void
+    private let onDisconnect: @Sendable (URLSessionWebSocketTask.CloseCode?, Data?) async -> Void
+    private var authenticated = false
+    private var isIntentionalDisconnect = false
+    private var lastCloseCode: URLSessionWebSocketTask.CloseCode?
+    private var lastCloseReason: Data?
     
-    var isConnected: Bool { task != nil }
+    var isConnected: Bool { task?.state == .running }
+    var isAuthenticated: Bool { authenticated }
+    var closeCode: URLSessionWebSocketTask.CloseCode? { lastCloseCode }
+    var closeReason: Data? { lastCloseReason }
     
     init(
         onMessage: @escaping @Sendable (Data) async -> Void,
-        onDisconnect: @escaping @Sendable () async -> Void,
+        onDisconnect: @escaping @Sendable (URLSessionWebSocketTask.CloseCode?, Data?) async -> Void,
         session: URLSession = .shared
     ) {
         self.onMessage = onMessage
@@ -152,19 +155,24 @@ actor YouTubeMusicWebSocketClient {
     func connect(to url: URL, with token: String) async throws {
         await disconnect()
         
+        // URL already has token query param from WebSocketURLBuilder.buildURL
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         
         let newTask = session.webSocketTask(with: request)
         task = newTask
+        authenticated = false
+        isIntentionalDisconnect = false
         newTask.resume()
         
         Task { await listenForMessages() }
     }
     
     func disconnect() async {
+        isIntentionalDisconnect = true
         task?.cancel(with: .goingAway, reason: nil)
         task = nil
+        authenticated = false
     }
     
     private func listenForMessages() async {
@@ -184,19 +192,36 @@ actor YouTubeMusicWebSocketClient {
                     continue
                 }
                 
+                if let wsMessage = WebSocketMessage(from: data), !authenticated {
+                    if wsMessage.type == .playerInfo || wsMessage.type == .videoChanged || wsMessage.type == .playerStateChanged {
+                        authenticated = true
+                    }
+                }
+                
                 await onMessage(data)
             } catch {
                 break
             }
         }
+        
+        // Capture close code before clearing task
+        lastCloseCode = task?.closeCode
+        lastCloseReason = task?.closeReason
+        
+        let closeCode = lastCloseCode
+        let closeReason = lastCloseReason
         task = nil
-        await onDisconnect()
+        
+        // Only call onDisconnect for unexpected closures, not intentional disconnects
+        if !isIntentionalDisconnect {
+            await onDisconnect(closeCode, closeReason)
+        }
     }
 }
 
 // MARK: - WebSocket URL Helper
 struct WebSocketURLBuilder {
-    static func buildURL(from baseURL: String) -> URL? {
+    static func buildURL(from baseURL: String, with token: String? = nil) -> URL? {
         guard var components = URLComponents(string: baseURL) else { return nil }
 
         switch components.scheme {
@@ -209,6 +234,11 @@ struct WebSocketURLBuilder {
         }
 
         components.path = "/api/v1/ws"
+        
+        if let token = token {
+            components.queryItems = [URLQueryItem(name: "token", value: token)]
+        }
+        
         return components.url
     }
 }
