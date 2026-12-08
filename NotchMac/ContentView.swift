@@ -1443,6 +1443,8 @@ struct ContentView: View {
                                     NotchClipboardView()
                                 case .terminal:
                                     NotchTerminalView()
+                                case .summary:
+                                    AppleIntelligencePDFSummaryOverlay()
                                 case .extensionExperience:
                                     if let payload = currentExtensionTabPayload() {
                                         ExtensionNotchExperienceTabView(payload: payload)

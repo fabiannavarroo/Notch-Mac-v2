@@ -33,6 +33,8 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
 
     @Published var dragDetectorTargeting: Bool = false
     @Published var dropZoneTargeting: Bool = false
+    /// Arrastre sobre la zona de acciones de NotchMac (mantiene el notch abierto).
+    @Published var generalDropTargeting: Bool = false
     @Published var dropEvent: Bool = false
     @Published var anyDropZoneTargeting: Bool = false
     var cancellables: Set<AnyCancellable> = []
@@ -180,9 +182,9 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         notchSize = getClosedNotchSize(screen: screen)
         closedNotchSize = notchSize
 
-        Publishers.CombineLatest($dropZoneTargeting, $dragDetectorTargeting)
-            .map { value1, value2 in
-                value1 || value2
+        Publishers.CombineLatest3($dropZoneTargeting, $dragDetectorTargeting, $generalDropTargeting)
+            .map { value1, value2, value3 in
+                value1 || value2 || value3
             }
             .assign(to: \.anyDropZoneTargeting, on: self)
             .store(in: &cancellables)

@@ -43,6 +43,7 @@ struct ShelfItemView: View {
     let item: ShelfItem
     @EnvironmentObject var vm: DynamicIslandViewModel
     @ObservedObject var selection = ShelfSelectionModel.shared
+    @State private var metadataText: String?
     @StateObject private var viewModel: ShelfItemViewModel
     @EnvironmentObject private var quickLookService: QuickLookService
     @State private var showStack = false
@@ -164,13 +165,37 @@ struct ShelfItemView: View {
     }
 
     private var textView: some View {
-        Text(viewModel.displayName)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(Color.white)
-            .lineLimit(2)
-            .truncationMode(.middle)
-            .multilineTextAlignment(.center)
-            .frame(height: 30, alignment: .top)
+        VStack(spacing: 1) {
+            Text(viewModel.displayName)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.white)
+                .lineLimit(metadataText == nil ? 2 : 1)
+                .truncationMode(.middle)
+                .multilineTextAlignment(.center)
+            // NotchMac: extensión y tamaño del archivo.
+            if let metadataText {
+                Text(metadataText)
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.55))
+                    .lineLimit(1)
+            }
+        }
+        .frame(height: 30, alignment: .top)
+        .task(id: item.id) { metadataText = Self.metadata(for: item) }
+    }
+
+    /// «PDF · 2,3 MB». Se calcula una vez por elemento, no en cada render.
+    private static func metadata(for item: ShelfItem) -> String? {
+        guard let url = item.fileURL else { return nil }
+        let ext = url.pathExtension.uppercased()
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
+        let sizeText: String? = {
+            if values?.isDirectory == true { return "Carpeta" }
+            guard let bytes = values?.fileSize else { return nil }
+            return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+        }()
+        let parts = [ext.isEmpty ? nil : ext, sizeText].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// Hover-revealed circular remove button in the top-trailing corner.

@@ -1378,8 +1378,8 @@ extension Defaults.Keys {
     static let showAirPodsListeningModeChanges = Key<Bool>("showAirPodsListeningModeChanges", default: true)
     
     // MARK: Stats Feature
-    static let enableStatsFeature = Key<Bool>("enableStatsFeature", default: false)
-    static let enableLLMUsageFeature = Key<Bool>("enableLLMUsageFeature", default: false)
+    static let enableStatsFeature = Key<Bool>("enableStatsFeature", default: true)
+    static let enableLLMUsageFeature = Key<Bool>("enableLLMUsageFeature", default: true)
     static let enableUsageRemainingDisplay = Key<Bool>("enableUsageRemainingDisplay", default: false)
     static let enableClaudeProvider = Key<Bool>("enableClaudeProvider", default: true)
     static let enableCodexProvider = Key<Bool>("enableCodexProvider", default: true)
@@ -1488,7 +1488,7 @@ extension Defaults.Keys {
     static let showKeyboardCleaningIcon = Key<Bool>("showKeyboardCleaningIcon", default: false)
 
     // MARK: Screen Assistant Feature
-    static let enableScreenAssistant = Key<Bool>("enableScreenAssistant", default: true)
+    static let enableScreenAssistant = Key<Bool>("enableScreenAssistant", default: false)
     // The provider API keys live in the Keychain (see KeychainAIKeyStore);
     // these four keys remain only for the one-time migration of older builds.
     static let geminiApiKey = Key<String>("geminiApiKey", default: "")

@@ -22,6 +22,7 @@
 
 import SwiftUI
 import AppKit
+import Defaults
 
 private struct ShelfBackgroundClickCatcher: NSViewRepresentable {
     let onClick: () -> Void
@@ -58,8 +59,42 @@ struct ShelfView: View {
     @State private var autoCloseToken = UUID()
     @State private var viewportSize: CGSize = .zero
     private let spacing: CGFloat = 8
+    @Default(.showDropActions) private var showDropActionsSetting
+    @ObservedObject private var dropQuickLook = QuickLookService.dropShared
+    /// Zona de acciones de NotchMac, visible mientras dura el arrastre (con margen
+    /// para no parpadear al pasar de una casilla a otra).
+    @State private var showingDropActions = false
+    @State private var hideDropActionsTask: Task<Void, Never>?
 
     var body: some View {
+        Group {
+            if showingDropActions {
+                DropActionsView()
+                    .environmentObject(vm)
+                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+            } else {
+                shelfBody
+                    .transition(.opacity)
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: showingDropActions)
+        .onChange(of: vm.anyDropZoneTargeting) { _, dragging in
+            guard showDropActionsSetting else { return }
+            hideDropActionsTask?.cancel()
+            if dragging {
+                showingDropActions = true
+            } else {
+                hideDropActionsTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    guard !Task.isCancelled else { return }
+                    showingDropActions = false
+                }
+            }
+        }
+        .quickLookPresenter(using: dropQuickLook)
+    }
+
+    private var shelfBody: some View {
         HStack(spacing: 12) {
             FileShareView()
                 .aspectRatio(1, contentMode: .fit)
