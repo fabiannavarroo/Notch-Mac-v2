@@ -67,6 +67,7 @@ struct NotchStatsView: View {
     @Default(.showGpuGraph) var showGpuGraph
     @Default(.showNetworkGraph) var showNetworkGraph
     @Default(.showDiskGraph) var showDiskGraph
+    @Default(.showBatteryGraph) var showBatteryGraph
     @State private var showingCPUPopover = false
     @State private var showingMemoryPopover = false
     @State private var showingGPUPopover = false
@@ -146,6 +147,18 @@ struct NotchStatsView: View {
             ))
         }
 
+        // Batería (NotchMac): solo en Macs con batería interna.
+        if showBatteryGraph && statsManager.batteryLevel != nil {
+            graphs.append(SingleGraphData(
+                title: String(localized: "Battery"),
+                value: statsManager.batteryString,
+                data: statsManager.batteryHistory,
+                color: statsManager.batteryIsCharging ? .green : .mint,
+                icon: statsManager.batteryIsCharging ? "battery.100percent.bolt" : "battery.75percent",
+                rankingType: nil
+            ))
+        }
+
         return graphs
     }
 
@@ -196,7 +209,7 @@ struct NotchStatsView: View {
                     }
                 }
                 LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: graphCount - 3),
                     spacing: 8
                 ) {
                     ForEach(3..<graphCount, id: \.self) { index in
@@ -486,13 +499,12 @@ struct UnifiedStatsCard: View {
             .frame(height: 36) // Match boring.notch exactly - reduced from 50
             
             // Click hint - shown for graphs that open popovers
-            if graphData.rankingType != nil {
-                Text("Click for details")
-                    .font(.caption2)
-                    .foregroundStyle(Color.white.opacity(0.75))
-                    .opacity(isHovered ? 1.0 : 0.0)
-                    .animation(.easeInOut(duration: 0.2), value: isHovered)
-            }
+            // Siempre ocupa su línea para que todas las tarjetas midan lo mismo (NotchMac).
+            Text("Click for details")
+                .font(.caption2)
+                .foregroundStyle(Color.white.opacity(0.75))
+                .opacity(isHovered && graphData.rankingType != nil ? 1.0 : 0.0)
+                .animation(.easeInOut(duration: 0.2), value: isHovered)
         }
         .padding(8) // Match boring.notch padding - reduced from 10
         .background(

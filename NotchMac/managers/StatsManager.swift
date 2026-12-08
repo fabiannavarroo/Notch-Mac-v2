@@ -409,6 +409,10 @@ class StatsManager: ObservableObject {
     @Published var networkUploadHistory: [Double] = []
     @Published var diskReadHistory: [Double] = []
     @Published var diskWriteHistory: [Double] = []
+    // Batería (NotchMac). nil = el Mac no tiene batería.
+    @Published var batteryHistory: [Double] = []
+    @Published var batteryLevel: Double?
+    @Published var batteryIsCharging: Bool = false
     
     private var monitoringTimer: Timer?
     private var delayedStopTimer: Timer?
@@ -811,6 +815,17 @@ class StatsManager: ObservableObject {
         updateHistory(value: uploadSpeed, history: &networkUploadHistory)
         updateHistory(value: readSpeed, history: &diskReadHistory)
         updateHistory(value: writeSpeed, history: &diskWriteHistory)
+        if let battery = Self.readInternalBattery() {
+            batteryLevel = battery.level
+            batteryIsCharging = battery.charging
+            if batteryHistory.isEmpty || batteryHistory.allSatisfy({ $0 == 0 }) {
+                batteryHistory = Array(repeating: battery.level, count: maxHistoryPoints)
+            } else {
+                updateHistory(value: battery.level, history: &batteryHistory)
+            }
+        } else {
+            batteryLevel = nil
+        }
         
         // Update previous stats for next calculation
         previousNetworkStats = currentNetworkStats
@@ -1442,6 +1457,28 @@ class StatsManager: ObservableObject {
         return nonZeroValues.reduce(0, +) / Double(nonZeroValues.count)
     }
     
+    // MARK: - Battery (NotchMac)
+
+    /// Nivel de la batería interna (0–100) leído de IOPowerSources, o nil si no hay.
+    static func readInternalBattery() -> (level: Double, charging: Bool)? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for source in list {
+            guard let desc = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+                  (desc[kIOPSTypeKey] as? String) == kIOPSInternalBatteryType,
+                  let current = desc[kIOPSCurrentCapacityKey] as? Int,
+                  let max = desc[kIOPSMaxCapacityKey] as? Int, max > 0 else { continue }
+            let charging = (desc[kIOPSIsChargingKey] as? Bool) ?? false
+            return (Double(current) / Double(max) * 100, charging)
+        }
+        return nil
+    }
+
+    var batteryString: String {
+        guard let level = batteryLevel else { return String(localized: "No disponible") }
+        return String(format: "%.0f%%", level) + (batteryIsCharging ? " ⚡︎" : "")
+    }
+
     // MARK: - Clear History Method
     func clearHistory() {
         cpuHistory = Array(repeating: 0.0, count: maxHistoryPoints)
