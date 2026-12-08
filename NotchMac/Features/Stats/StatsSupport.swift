@@ -37,6 +37,9 @@ enum StatsTemperatureUnit: String, CaseIterable, Defaults.Serializable, Identifi
 }
 
 extension Defaults.Keys {
+    /// Cambiar de pestaña al detener el cursor sobre su icono (como Atoll).
+    static let tabSwitchOnHover = Key<Bool>("tabSwitchOnHover", default: true)
+
     static let enableStatsFeature = Key<Bool>("enableStatsFeature", default: true)
     static let statsStopWhenNotchCloses = Key<Bool>("statsStopWhenNotchCloses", default: true)
     static let statsUpdateInterval = Key<Double>("statsUpdateInterval", default: 1.0)
