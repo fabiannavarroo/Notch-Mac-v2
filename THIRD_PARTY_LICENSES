@@ -3,10 +3,11 @@
         applies to:
         - Atoll (DynamicIsland), Copyright (C) 2024-2026 Atoll Contributors
           https://github.com/Ebullioscopic/Atoll
-          Código portado a NotchMac/Features/ (estadísticas del sistema y
-          monitor de uso de IA). Cada fichero conserva su cabecera original.
-          Atoll a su vez deriva de boring.notch (GPL-3.0). No se usan
-          recursos gráficos, nombres ni marcas de Atoll.
+          NotchMac 2 está construido sobre el código fuente de Atoll. Cada
+          fichero conserva su cabecera original y NOTICE recoge la atribución.
+          Atoll deriva a su vez de boring.notch (GPL-3.0). NotchMac no usa el
+          nombre, el logo ni los iconos propios de Atoll. Las animaciones Lottie
+          de LottieAnimations/ proceden de Atoll/LottieFiles (ver NOTICE).
           Texto completo de la licencia: ./LICENSE
 -----------------------------------------------------------------------------
 
