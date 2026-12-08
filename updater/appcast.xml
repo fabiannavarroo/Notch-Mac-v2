@@ -2,6 +2,16 @@
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <item>
+            <title>2.0.1</title>
+            <pubDate>Tue, 08 Dec 2026 20:30:34 +0000</pubDate>
+            <sparkle:version>307</sparkle:version>
+            <sparkle:shortVersionString>2.0.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+            <description><![CDATA[Auto-release 2.0.1 build 307.]]></description>
+            <enclosure url="https://github.com/fabiannavarroo/Notch-Mac-v2/releases/download/v2.0.1/NotchMac-2.0.1.zip" sparkle:edSignature="hsTx0nwkPyDsXVFq7Tp1EBMIBeFB4diPovh7AcPHEDvWEKghot7dmDD7QGWSFEGYzsk7qGU+9DOUpl/sBeGXBA==" length="18395690" type="application/octet-stream"/>
+        </item>
+
+        <item>
             <title>2.0.0</title>
             <pubDate>Tue, 08 Dec 2026 20:00:30 +0000</pubDate>
             <sparkle:version>304</sparkle:version>
