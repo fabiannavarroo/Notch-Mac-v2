@@ -8050,7 +8050,7 @@ struct TimerSettings: View {
         } header: {
             Text("Timer alerts")
         } footer: {
-            Text("When an NotchMac timer ends, it rings for the selected duration, then stays silent for the selected interval. This repeats until you stop the timer. Changes also apply to an active reminder.")
+            Text("When a NotchMac timer ends, it rings for the selected duration, then stays silent for the selected interval. This repeats until you stop the timer. Changes also apply to an active reminder.")
         }
     }
 

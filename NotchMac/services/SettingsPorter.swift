@@ -35,7 +35,7 @@ enum SettingsPorter {
         var errorDescription: String? {
             switch self {
             case .notASettingsFile:
-                return String(localized: "The file is not an NotchMac settings backup.")
+                return String(localized: "The file is not a NotchMac settings backup.")
             case .unsupportedVersion:
                 return String(localized: "This settings file was created by a newer version of NotchMac. Update NotchMac and try again.")
             }
