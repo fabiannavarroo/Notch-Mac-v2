@@ -1,9 +1,24 @@
-//
-//  QuickShareService.swift
-//  boringNotch
-//
-//  Created by Alexander on 2025-09-24.
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import AppKit
 import Foundation
@@ -11,208 +26,152 @@ import UniformTypeIdentifiers
 
 /// Dynamic representation of a sharing provider discovered at runtime
 struct QuickShareProvider: Identifiable, Hashable, Sendable {
-    static let airDropId = "AirDrop"
-    static let systemShareMenuId = "System Share Menu"
-    static let systemShareMenu = QuickShareProvider(id: systemShareMenuId, supportsRawText: true)
-
     var id: String
+    var imageData: Data?
     var supportsRawText: Bool
 }
 
-private actor ApplicationIconIndex {
-    private var cachedURLsByName: [String: URL]?
-
-    func urlsByName() -> [String: URL] {
-        if let cachedURLsByName {
-            return cachedURLsByName
-        }
-
-        var urlsByName: [String: URL] = [:]
-        for root in Self.applicationSearchRoots {
-            Self.indexApplications(in: root, into: &urlsByName)
-        }
-
-        cachedURLsByName = urlsByName
-        return urlsByName
-    }
-
-    static func normalizedApplicationName(_ name: String) -> String {
-        name
-            .replacingOccurrences(of: ".app", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-    }
-
-    private static var applicationSearchRoots: [URL] {
-        var roots = FileManager.default.urls(for: .applicationDirectory, in: .userDomainMask)
-        roots.append(contentsOf: [
-            URL(fileURLWithPath: "/Applications", isDirectory: true),
-            URL(fileURLWithPath: "/System/Applications", isDirectory: true),
-            URL(fileURLWithPath: "/System/Applications/Utilities", isDirectory: true),
-            URL(fileURLWithPath: "/System/Library/CoreServices/Applications", isDirectory: true),
-            URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app/Contents/Applications", isDirectory: true),
-            URL(fileURLWithPath: "/Applications/Xcode.app/Contents/Developer/Applications", isDirectory: true)
-        ])
-        return roots
-    }
-
-    private static func indexApplications(in root: URL, into urlsByName: inout [String: URL]) {
-        guard FileManager.default.fileExists(atPath: root.path),
-              let enumerator = FileManager.default.enumerator(
-                at: root,
-                includingPropertiesForKeys: [.isApplicationKey, .localizedNameKey],
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]
-              ) else {
-            return
-        }
-
-        for case let url as URL in enumerator where url.pathExtension == "app" {
-            indexApplication(url, into: &urlsByName)
-        }
-    }
-
-    private static func indexApplication(_ applicationURL: URL, into urlsByName: inout [String: URL]) {
-        cacheApplicationName(applicationURL.deletingPathExtension().lastPathComponent, for: applicationURL, in: &urlsByName)
-
-        if let localizedName = try? applicationURL.resourceValues(forKeys: [.localizedNameKey]).localizedName {
-            cacheApplicationName(localizedName, for: applicationURL, in: &urlsByName)
-        }
-
-        guard let bundle = Bundle(url: applicationURL) else { return }
-
-        if let bundleName = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String {
-            cacheApplicationName(bundleName, for: applicationURL, in: &urlsByName)
-        }
-
-        if let displayName = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String {
-            cacheApplicationName(displayName, for: applicationURL, in: &urlsByName)
-        }
-    }
-
-    private static func cacheApplicationName(_ name: String, for applicationURL: URL, in urlsByName: inout [String: URL]) {
-        let normalizedName = normalizedApplicationName(name)
-        guard !normalizedName.isEmpty, urlsByName[normalizedName] == nil else { return }
-        urlsByName[normalizedName] = applicationURL
-    }
-}
-
-final class QuickShareService: ObservableObject {
+class QuickShareService: ObservableObject {
     static let shared = QuickShareService()
-
+    
     @Published var availableProviders: [QuickShareProvider] = []
     @Published var isPickerOpen = false
-    private var cachedApplicationURLsByName: [String: URL]?
     private var cachedServices: [String: NSSharingService] = [:]
-    private var cachedIcons: [String: NSImage] = [:]
-    private let applicationIconIndex = ApplicationIconIndex()
-    private var isApplicationIconCacheLoading = false
     // Hold security-scoped URLs during sharing
     private var sharingAccessingURLs: [URL] = []
     private var lifecycleDelegate: SharingLifecycleDelegate?
-
+    private var hasDiscovered = false
+    private var discoveryTask: Task<Void, Never>?
+   
     init() {
-        Task {
+        // Lazy discovery — don't block app launch.
+        // Discovery runs on first access (shelf tab / settings Shelf section).
+    }
+
+    /// Ensures providers are discovered exactly once. Safe to call multiple times.
+    @MainActor
+    func ensureDiscovered() {
+        guard !hasDiscovered, discoveryTask == nil else { return }
+        discoveryTask = Task {
             await discoverAvailableProviders()
         }
     }
-
-    // MARK: - Icon Retrieval
-
-    @MainActor
-    func icon(for providerId: String, size: CGFloat) -> NSImage? {
-        if let cachedIcon = cachedIcons[providerId] {
-            return resizedIcon(cachedIcon, to: size)
-        }
-
-        if let providerIcon = applicationIcon(for: providerId) {
-            cachedIcons[providerId] = providerIcon
-            return resizedIcon(providerIcon, to: size)
-        }
-
-        warmApplicationIconCacheIfNeeded()
-
-        if providerId == QuickShareProvider.systemShareMenuId {
-            return NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: "Share")
-        }
-
-        if let service = cachedServices[providerId] {
-            return resizedIcon(service.image, to: size)
-        }
-
-        return nil
-    }
-
-    private func applicationIcon(for providerId: String) -> NSImage? {
-        guard let applicationURL = cachedApplicationURLsByName?[ApplicationIconIndex.normalizedApplicationName(providerId)] else {
-            return nil
-        }
-        return NSWorkspace.shared.icon(forFile: applicationURL.path)
-    }
-
-    @MainActor
-    private func warmApplicationIconCacheIfNeeded() {
-        guard cachedApplicationURLsByName == nil, !isApplicationIconCacheLoading else { return }
-        isApplicationIconCacheLoading = true
-
-        Task(priority: .utility) { @MainActor in
-            cachedApplicationURLsByName = await applicationIconIndex.urlsByName()
-            isApplicationIconCacheLoading = false
-        }
-    }
-
-    private func resizedIcon(_ image: NSImage, to size: CGFloat) -> NSImage {
-        let targetSize = NSSize(width: size, height: size)
-        let resized = NSImage(size: targetSize)
-        resized.lockFocus()
-        image.draw(in: NSRect(origin: .zero, size: targetSize),
-                   from: NSRect(origin: .zero, size: image.size),
-                   operation: .sourceOver,
-                   fraction: 1.0)
-        resized.unlockFocus()
-        return resized
-    }
-
+    
     // MARK: - Provider Discovery
-
+    
     @MainActor
     func discoverAvailableProviders() async {
-        let finder = ShareServiceFinder()
+        // Move the heavy NSSharingService enumeration off the main thread
+        let result: (providers: [QuickShareProvider], services: [String: NSSharingService]) = await Task.detached(priority: .userInitiated) {
+            let testItems: [Any] = [
+                URL(string: "https://apple.com")! as NSURL,
+                "Test Text" as NSString
+            ]
 
-        // Use simple test items without creating actual temp files
-        // This avoids issues with the Share Sheet retaining references to deleted files
-        let testItems: [Any] = [
-            URL(string:"http://example.com") ?? URL(fileURLWithPath: "/"),
-            "Test Text" as NSString
-        ]
+            var nativeServices = NSSharingService.sharingServices(forItems: testItems)
 
-        let services = await finder.findApplicableServices(for: testItems)
-
-        var providers: [QuickShareProvider] = []
-
-        for svc in services {
-            let title = svc.title
-            let supportsRawText = svc.canPerform(withItems: ["Test Text"])
-            let provider = QuickShareProvider(id: title, supportsRawText: supportsRawText)
-            if !providers.contains(provider) {
-                providers.append(provider)
-                cachedServices[title] = svc
+            // Manually inject essential system services that the static list may omit
+            let manualServiceNames: [NSSharingService.Name] = [
+                .composeEmail,
+                .sendViaAirDrop,
+                .composeMessage,
+                .addToSafariReadingList
+            ]
+            for name in manualServiceNames {
+                if let service = NSSharingService(named: name),
+                   !nativeServices.contains(where: { $0.title == service.title }) {
+                    nativeServices.append(service)
+                }
             }
+
+            var providers: [QuickShareProvider] = []
+            var services: [String: NSSharingService] = [:]
+
+            // Process each service inside an autoreleasepool so that
+            // the large intermediate TIFF / bitmap buffers are freed
+            // immediately instead of accumulating across the loop.
+            for svc in nativeServices {
+                let (provider, shouldCache) = autoreleasepool { () -> (QuickShareProvider, Bool) in
+                    let title = svc.title
+
+                    // Downscale to a small thumbnail and store as compressed PNG
+                    // to keep total memory footprint minimal.
+                    let imgData: Data? = {
+                        let src = svc.image
+                        let thumbSize = NSSize(width: 32, height: 32)
+                        let thumb = NSImage(size: thumbSize)
+                        thumb.lockFocus()
+                        src.draw(in: NSRect(origin: .zero, size: thumbSize),
+                                 from: NSRect(origin: .zero, size: src.size),
+                                 operation: .copy, fraction: 1.0)
+                        thumb.unlockFocus()
+
+                        guard let tiff = thumb.tiffRepresentation,
+                              let bitmap = NSBitmapImageRep(data: tiff) else { return nil }
+                        return bitmap.representation(using: .png, properties: [:])
+                    }()
+
+                    let supportsRawText = svc.canPerform(withItems: ["Test Text"])
+                    let prov = QuickShareProvider(id: title, imageData: imgData, supportsRawText: supportsRawText)
+                    let isNew = !providers.contains(prov)
+                    return (prov, isNew)
+                }
+
+                if shouldCache {
+                    providers.append(provider)
+                    services[provider.id] = svc
+                }
+            }
+
+            // Move AirDrop to the top
+            if let idx = providers.firstIndex(where: { $0.id == "AirDrop" }) {
+                let ad = providers.remove(at: idx)
+                providers.insert(ad, at: 0)
+            }
+
+            if !providers.contains(where: { $0.id == "LocalSend" }) {
+                providers.insert(QuickShareProvider(id: "LocalSend", imageData: nil, supportsRawText: true), at: min(1, providers.count))
+            }
+
+            // System Share Menu fallback
+            if !providers.contains(where: { $0.id == "System Share Menu" }) {
+                providers.append(QuickShareProvider(id: "System Share Menu", imageData: nil, supportsRawText: true))
+            }
+
+            return (providers, services)
+        }.value
+
+        var providers = result.providers
+        if let idx = providers.firstIndex(where: { $0.id == "LocalSend" }) {
+            providers[idx].imageData = localSendIconData()
         }
 
-        if let idx = providers.firstIndex(where: { $0.id == QuickShareProvider.airDropId }) {
-            let ad = providers.remove(at: idx)
-            providers.insert(ad, at: 0)
-        }
-
-        if !providers.contains(where: { $0.id == QuickShareProvider.systemShareMenuId }) {
-            providers.append(.systemShareMenu)
-        }
-
-        availableProviders = providers
-        warmApplicationIconCacheIfNeeded()
-
+        self.cachedServices = result.services
+        self.availableProviders = providers
+        self.hasDiscovered = true
+        self.discoveryTask = nil
     }
 
+    private func localSendIconData() -> Data? {
+        guard let icon = NSImage(named: NSImage.Name("LocalSend")) else {
+            return nil
+        }
+        let thumbSize = NSSize(width: 32, height: 32)
+        let thumb = NSImage(size: thumbSize)
+        thumb.lockFocus()
+        icon.draw(in: NSRect(origin: .zero, size: thumbSize),
+                  from: NSRect(origin: .zero, size: icon.size),
+                  operation: .copy,
+                  fraction: 1.0)
+        thumb.unlockFocus()
+
+        guard let tiff = thumb.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiff)
+        else { return nil }
+
+        return bitmap.representation(using: .png, properties: [:])
+    }
+    
     // MARK: - File Picker
     @MainActor
     func showFilePicker(for provider: QuickShareProvider, from view: NSView?) async {
@@ -224,12 +183,15 @@ final class QuickShareService: ObservableObject {
         isPickerOpen = true
         SharingStateManager.shared.beginInteraction()
 
+        // Improve interaction in dev/test builds where app activation can be flaky.
+        NSApp.activate(ignoringOtherApps: true)
+
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
-        panel.title = "Select Files for \(provider.id)"
-        panel.message = "Choose files to share via \(provider.id)"
+        panel.title = String(localized: "Select Files for \(provider.id)")
+        panel.message = String(localized: "Choose files to share via \(provider.id)")
 
         let completion: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             defer {
@@ -244,10 +206,14 @@ final class QuickShareService: ObservableObject {
             }
         }
 
-        let response = panel.runModal()
-        completion(response)
+        if let window = view?.window {
+            panel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            let response = panel.runModal()
+            completion(response)
+        }
     }
-
+    
     // MARK: - Sharing
     @MainActor
     func shareFilesOrText(_ items: [Any], using provider: QuickShareProvider, from view: NSView?) async {
@@ -256,6 +222,21 @@ final class QuickShareService: ObservableObject {
         stopSharingAccessingURLs()
         // Start security-scoped access for all file URLs
         sharingAccessingURLs = fileURLs.filter { $0.startAccessingSecurityScopedResource() }
+
+        if provider.id == "LocalSend" {
+            SharingStateManager.shared.beginInteraction()
+            defer {
+                SharingStateManager.shared.endInteraction()
+            }
+
+            do {
+                try await LocalSendService.shared.send(items: items)
+            } catch {
+                NSAlert.popError(error)
+            }
+            stopSharingAccessingURLs()
+            return
+        }
 
         // Setup lifecycle delegate to keep notch open during picker/service
         let delegate = SharingStateManager.shared.makeDelegate { [weak self] in
@@ -280,6 +261,7 @@ final class QuickShareService: ObservableObject {
     }
 
     private func stopSharingAccessingURLs() {
+        guard !sharingAccessingURLs.isEmpty else { return }
         NSLog("Stopping sharing access to URLs")
         for url in sharingAccessingURLs {
             url.stopAccessingSecurityScopedResource()
@@ -289,7 +271,7 @@ final class QuickShareService: ObservableObject {
 // MARK: - SharingServiceDelegate
 
 private class SharingServiceDelegate: NSObject {}
-
+    
     func shareDroppedFiles(_ providers: [NSItemProvider], using shareProvider: QuickShareProvider, from view: NSView?) async {
         var itemsToShare: [Any] = []
         var foundText: String?
@@ -323,14 +305,8 @@ private class SharingServiceDelegate: NSObject {}
     }
 
     private func resolveShelfItemBookmark(for fileURL: URL) async -> URL? {
-        let items = await ShelfStateViewModel.shared.items
-
-        for itm in items {
-            if let resolved = await ShelfStateViewModel.shared.resolveAndUpdateBookmark(for: itm) {
-                if resolved.standardizedFileURL.path == fileURL.standardizedFileURL.path {
-                    return resolved
-                }
-            }
+        if let item = await ShelfStateViewModel.shared.findItem(by: fileURL) {
+            return await ShelfStateViewModel.shared.resolveAndUpdateBookmarkAsync(for: item)
         }
         print("❌ Failed to resolve bookmark for shelf item")
         return nil
@@ -343,9 +319,9 @@ extension QuickShareProvider {
     static var defaultProvider: QuickShareProvider {
         let svc = QuickShareService.shared
 
-        if let airdrop = svc.availableProviders.first(where: { $0.id == QuickShareProvider.airDropId }) {
+        if let airdrop = svc.availableProviders.first(where: { $0.id == "AirDrop" }) {
             return airdrop
         }
-        return svc.availableProviders.first ?? .systemShareMenu
+        return svc.availableProviders.first ?? QuickShareProvider(id: "System Share Menu", imageData: nil, supportsRawText: true)
     }
 }

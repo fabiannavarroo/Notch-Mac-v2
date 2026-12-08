@@ -1,9 +1,24 @@
-//
-//  PanGesture.swift
-//  boringNotch
-//
-//  Created by Richard Kunkli on 21/08/2024.
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import AppKit
 import SwiftUI
@@ -32,6 +47,12 @@ extension View {
             )
             .background(ScrollMonitor(direction: direction, threshold: threshold, action: action))
     }
+
+    /// Two-finger scrolls only, without the drag gesture `panGesture` adds, so clicks
+    /// keep going to the view's own buttons.
+    func scrollPanGesture(direction: PanDirection, threshold: CGFloat = 4, action: @escaping (CGFloat, NSEvent.Phase) -> Void) -> some View {
+        background(ScrollMonitor(direction: direction, threshold: threshold, action: action))
+    }
 }
 
 private struct ScrollMonitor: NSViewRepresentable {
@@ -56,10 +77,17 @@ private struct ScrollMonitor: NSViewRepresentable {
         private let threshold: CGFloat
         private let action: (CGFloat, NSEvent.Phase) -> Void
         private var monitor: Any?
+        private var globalMonitor: Any?
         private var accumulated: CGFloat = 0
         private var active = false
-            private var endTask: Task<Void, Never>?
         private let noiseThreshold: CGFloat = 0.2
+        private weak var observedView: NSView?
+        /// Small vertical inset so scroll gestures fire when the cursor
+        /// "kisses" the very top of the screen inside the physical notch
+        /// area. Kept at zero horizontally to avoid unwanted hover opens
+        /// from the sides.
+        private let verticalEdgeInset: CGFloat = 4
+        private var lastEventTimestamp: TimeInterval = 0
 
         init(direction: PanDirection, threshold: CGFloat, action: @escaping (CGFloat, NSEvent.Phase) -> Void) {
             self.direction = direction
@@ -67,29 +95,16 @@ private struct ScrollMonitor: NSViewRepresentable {
             self.action = action
         }
 
-        private func scheduleEndTimeout() {
-            // Cancel any existing scheduled end and schedule a new one.
-            endTask?.cancel()
-            endTask = Task { @MainActor in
-                // If no new scroll event arrives within this window, consider the gesture ended.
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled else { return }
-                if active {
-                    action(accumulated.magnitude, .ended)
-                } else {
-                    action(0, .ended)
-                }
-                active = false
-                accumulated = 0
-            }
-        }
-
         func installMonitor(on view: NSView) {
             removeMonitor()
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self, weak view] event in
-                guard let self = self, event.window === view?.window else { return event }
+            observedView = view
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
+                guard let self else { return event }
                 self.handleScroll(event)
                 return event
+            }
+            globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
+                self?.handleScroll(event)
             }
         }
 
@@ -98,14 +113,27 @@ private struct ScrollMonitor: NSViewRepresentable {
                 NSEvent.removeMonitor(monitor)
                 self.monitor = nil
             }
+            if let globalMonitor = globalMonitor {
+                NSEvent.removeMonitor(globalMonitor)
+                self.globalMonitor = nil
+            }
             accumulated = 0
             active = false
-            endTask?.cancel()
-            endTask = nil
+            observedView = nil
+            lastEventTimestamp = 0
         }
 
         private func handleScroll(_ event: NSEvent) {
-            if event.phase == .ended || event.momentumPhase == .ended {
+            guard lastEventTimestamp != event.timestamp else { return }
+            lastEventTimestamp = event.timestamp
+
+            // A gesture that started on the view must still end if the cursor
+            // drifted off it mid-scroll; otherwise the view keeps its in-flight
+            // gesture feedback (blur/stretch) indefinitely.
+            let isEnd = event.phase == .ended || event.phase == .cancelled || event.momentumPhase == .ended
+            guard (isEnd && active) || isCursorNearObservedView(using: event) else { return }
+
+            if isEnd {
                 if active {
                     action(accumulated.magnitude, .ended)
                 } else {
@@ -116,19 +144,19 @@ private struct ScrollMonitor: NSViewRepresentable {
                 return
             }
 
-            // Only consider scroll events that are primarily along the configured axis.
-            let absDX = abs(event.scrollingDeltaX)
-            let absDY = abs(event.scrollingDeltaY)
-            // Require the movement along the gesture axis to be at least 1.5x the orthogonal axis.
-            let axisDominanceFactor: CGFloat = 1.5
-            let isAxisDominant: Bool = direction.isHorizontal ? (absDX >= axisDominanceFactor * absDY) : (absDY >= axisDominanceFactor * absDX)
-            guard isAxisDominant else { return }
+            // Momentum is the tail of a flick the user has already let go of, not
+            // new input. A trackpad delivers a swipe as a run of touch events and
+            // then a run of momentum ones, and the gesture ends between the two --
+            // so the momentum was accumulating from zero against the same
+            // threshold the touch had just crossed, firing the action a second
+            // time. One swipe skipped two tracks.
+            //
+            // Discrete gestures read the touch, not the coast. The cost is that a
+            // very light flick that only used to reach the threshold once momentum
+            // carried it now needs a slightly longer swipe.
+            guard event.momentumPhase.isEmpty else { return }
 
-            // Scale non-precise (mouse wheel) scrolling deltas so they feel similar to
-            // trackpad gestures.
-            let raw = direction.signed(deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY)
-            let scale: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 8
-            let s = raw * scale
+            let s = direction.signed(deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY)
             guard s.magnitude > noiseThreshold else { return }
             accumulated = s > 0 ? accumulated + s : 0
 
@@ -138,8 +166,28 @@ private struct ScrollMonitor: NSViewRepresentable {
             } else if active {
                 action(accumulated.magnitude, .changed)
             }
-            // Schedule a timeout to end the gesture if no further scroll events arrive.
-            scheduleEndTimeout()
+        }
+
+        private func isCursorNearObservedView(using event: NSEvent) -> Bool {
+            guard let view = observedView, let window = view.window else { return false }
+
+            let screenPoint: NSPoint
+            if let eventWindow = event.window {
+                let rect = NSRect(origin: event.locationInWindow, size: .zero)
+                screenPoint = eventWindow.convertToScreen(rect).origin
+            } else {
+                screenPoint = NSEvent.mouseLocation
+            }
+
+            let windowPoint = window.convertPoint(fromScreen: screenPoint)
+            let localPoint = view.convert(windowPoint, from: nil)
+
+            // Extend the hit area vertically by a few points so the cursor
+            // at the very top screen edge (kissing the notch) still triggers
+            // scroll gestures. No horizontal extension to prevent false opens
+            // from the sides of the notch.
+            let hitArea = view.bounds.insetBy(dx: 0, dy: -verticalEdgeInset)
+            return hitArea.contains(localPoint)
         }
     }
 }

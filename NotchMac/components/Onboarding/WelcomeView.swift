@@ -1,150 +1,106 @@
-//
-//  WelcomeView.swift
-//  boringNotch
-//
-//  Created by Richard Kunkli on 2024. 09. 26..
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import SwiftUI
-import SwiftUIIntrospect
 
 struct WelcomeView: View {
-    var onGetStarted: (() -> Void)? = nil
-
-    @State private var appeared = false
-
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 18) {
-                OnboardingNotchPreview(isActive: appeared)
-                    .padding(.top, 28)
+            Spacer(minLength: 28)
 
-                VStack(spacing: 8) {
-                    Image("logo2")
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 72, height: 72)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-
-                    Text("NotchMac")
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-
-                    Text("Tu notch, configurado a tu manera.")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.64))
-                }
-
-                VStack(spacing: 10) {
-                    OnboardingFeatureRow(icon: "music.note", title: "Musica", detail: "Titulo, artista y controles sin abrir nada.")
-                    OnboardingFeatureRow(icon: "calendar", title: "Calendario", detail: "Eventos visibles cuando quieras tenerlos arriba.")
-                    OnboardingFeatureRow(icon: "timer", title: "Pomodoro", detail: "Focus rapido con tiempo configurable.")
-                }
-                .padding(.horizontal, 34)
-                .padding(.top, 4)
+            OnboardingHeader(
+                title: "Welcome to NotchMac",
+                subtitle: "Turn the notch into a home for what's happening on your Mac."
+            ) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 112, height: 112)
+                    .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
             }
 
-            Spacer(minLength: 18)
+            VStack(alignment: .leading, spacing: 18) {
+                WelcomeFeatureRow(
+                    systemName: "waveform",
+                    tint: .orange,
+                    title: "Live Activities",
+                    detail: "Timers, downloads, Focus, and charging, right in the notch."
+                )
+                WelcomeFeatureRow(
+                    systemName: "music.note",
+                    tint: .pink,
+                    title: "Media",
+                    detail: "See what's playing and control it without switching apps."
+                )
+                WelcomeFeatureRow(
+                    systemName: "speaker.wave.2.fill",
+                    tint: .blue,
+                    title: "HUDs",
+                    detail: "Volume, brightness, and battery alerts that blend into the notch."
+                )
+                WelcomeFeatureRow(
+                    systemName: "tray.full.fill",
+                    tint: .teal,
+                    title: "Shelf & Clipboard",
+                    detail: "Drop files on the notch and get back anything you copied."
+                )
+            }
+            .frame(maxWidth: 420, alignment: .leading)
+            .padding(.top, 36)
 
-            Button {
-                onGetStarted?()
-            } label: {
-                Text("Configurar NotchMac")
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .padding(.horizontal, 34)
-            .padding(.bottom, 32)
+            Spacer(minLength: 20)
+
+            PrivacyPolicyLink()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
-                .ignoresSafeArea()
-            Color.black.opacity(0.42)
-                .ignoresSafeArea()
-        }
-        .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.78)) {
-                appeared = true
-            }
-        }
+        .padding(.horizontal, 40)
+        .padding(.top, 12)
     }
 }
 
-private struct OnboardingNotchPreview: View {
-    let isActive: Bool
+private struct WelcomeFeatureRow: View {
+    let systemName: String
+    let tint: Color
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
 
     var body: some View {
-        ZStack(alignment: .top) {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(.black)
-                .frame(width: 248, height: 104)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .stroke(.white.opacity(0.18), lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.55), radius: 18, y: 12)
-
-            HStack(spacing: 18) {
-                Image(systemName: "music.note")
-                Image(systemName: "calendar")
-                Image(systemName: "timer")
-            }
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.78))
-            .padding(.top, 18)
-
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(.white.opacity(0.10))
-                .frame(width: isActive ? 170 : 44, height: 30)
-                .overlay(alignment: .leading) {
-                    Circle()
-                        .fill(Color.orange)
-                        .frame(width: 8, height: 8)
-                        .padding(.leading, 12)
-                        .opacity(isActive ? 1 : 0)
-                }
-                .offset(y: 58)
-        }
-        .scaleEffect(isActive ? 1 : 0.92)
-        .opacity(isActive ? 1 : 0)
-    }
-}
-
-private struct OnboardingFeatureRow: View {
-    let icon: String
-    let title: String
-    let detail: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(.white.opacity(0.10))
-                )
+        HStack(alignment: .top, spacing: 14) {
+            OnboardingSymbolTile(systemName: systemName, tint: tint, size: 36)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(LocalizedStringKey(title))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                Text(title)
+                    .font(.headline)
                 Text(detail)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.52))
-                    .lineLimit(1)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
 #Preview {
     WelcomeView()
+        .frame(width: 580, height: 560)
 }

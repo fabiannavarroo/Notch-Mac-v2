@@ -1,55 +1,65 @@
-//
-//  ShelfItemView.swift
-//  boringNotch
-//
-//  Created by Alexander on 2025-09-24.
-//
+/*
+ * Atoll (DynamicIsland)
+ * Copyright (C) 2024-2026 Atoll Contributors
+ *
+ * Originally from boring.notch project
+ * Modified and adapted for Atoll (DynamicIsland)
+ * See NOTICE for details.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
 
 import SwiftUI
 import AppKit
-import Defaults
+
+private struct ShelfBackgroundClickCatcher: NSViewRepresentable {
+    let onClick: () -> Void
+
+    func makeNSView(context: Context) -> BackgroundClickView {
+        let view = BackgroundClickView()
+        view.onClick = onClick
+        return view
+    }
+
+    func updateNSView(_ nsView: BackgroundClickView, context: Context) {
+        nsView.onClick = onClick
+    }
+
+    final class BackgroundClickView: NSView {
+        var onClick: (() -> Void)?
+
+        override func mouseUp(with event: NSEvent) {
+            onClick?()
+        }
+    }
+}
+
+private struct ShelfViewportSizeKey: PreferenceKey {
+    static let defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
+}
 
 struct ShelfView: View {
-    @EnvironmentObject var vm: BoringViewModel
+    @EnvironmentObject var vm: DynamicIslandViewModel
     @StateObject var tvm = ShelfStateViewModel.shared
     @StateObject var selection = ShelfSelectionModel.shared
     @StateObject private var quickLookService = QuickLookService()
-    @Default(.showDropActions) private var showDropActionsSetting
-    @ObservedObject private var dropQuickLook = QuickLookService.dropShared
-    /// Zona de acciones visible mientras dura el arrastre (con margen para no parpadear
-    /// al pasar de una casilla a otra).
-    @State private var showingDropActions = false
-    @State private var hideDropActionsTask: Task<Void, Never>?
+    @State private var autoCloseToken = UUID()
+    @State private var viewportSize: CGSize = .zero
     private let spacing: CGFloat = 8
 
     var body: some View {
-        Group {
-            if showingDropActions {
-                DropActionsView()
-                    .transition(.scale(scale: 0.96).combined(with: .opacity))
-            } else {
-                shelfBody
-                    .transition(.opacity)
-            }
-        }
-        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: showingDropActions)
-        .onChange(of: vm.anyDropZoneTargeting) { _, dragging in
-            guard showDropActionsSetting else { return }
-            hideDropActionsTask?.cancel()
-            if dragging {
-                showingDropActions = true
-            } else {
-                hideDropActionsTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(450))
-                    guard !Task.isCancelled else { return }
-                    showingDropActions = false
-                }
-            }
-        }
-        .quickLookPresenter(using: dropQuickLook)
-    }
-
-    private var shelfBody: some View {
         HStack(spacing: 12) {
             FileShareView()
                 .aspectRatio(1, contentMode: .fit)
@@ -59,17 +69,23 @@ struct ShelfView: View {
                     handleDrop(providers: providers)
                 }
         }
-        .padding(.top, 14)
-        .padding(.bottom, 6)
-        // Bind Quick Look to shelf selection
+        // Bind Quick Look to shelf selection. Skipped mid-marquee so a sweep
+        // doesn't spawn a resolve Task per intermediate selection.
         .onChange(of: selection.selectedIDs) {
+            guard !selection.isMarqueeSelecting else { return }
             updateQuickLookSelection()
+        }
+        .onChange(of: selection.isMarqueeSelecting) { _, active in
+            if !active { updateQuickLookSelection() }
+        }
+        .onDisappear {
+            vm.setAutoCloseSuppression(false, token: autoCloseToken)
         }
         .quickLookPresenter(using: quickLookService)
     }
-    
+
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
-        guard !selection.isDragging else { return false }
+        guard !selection.isDragging, !selection.isMarqueeSelecting else { return false }
         vm.dropEvent = true
         ShelfStateViewModel.shared.load(providers)
         return true
@@ -77,20 +93,28 @@ struct ShelfView: View {
     
     private func updateQuickLookSelection() {
         guard quickLookService.isQuickLookOpen && !selection.selectedIDs.isEmpty else { return }
-        
+
         let selectedItems = selection.selectedItems(in: tvm.items)
-        let urls: [URL] = selectedItems.compactMap { item in
-            if let fileURL = item.fileURL {
-                return fileURL
+        let capturedIDs = selection.selectedIDs
+
+        Task {
+            var urls: [URL] = []
+            for item in selectedItems {
+                if let fileURL = await ShelfStateViewModel.shared.resolveFileURLAsync(for: item) {
+                    urls.append(fileURL)
+                } else if case .link(let url) = item.kind {
+                    urls.append(url)
+                }
             }
-            if case .link(let url) = item.kind {
-                return url
+
+            if !urls.isEmpty {
+                await MainActor.run {
+                    // Only update if selection hasn't changed since we started resolving
+                    if selection.selectedIDs == capturedIDs {
+                        quickLookService.updateSelection(urls: urls)
+                    }
+                }
             }
-            return nil
-        }
-        
-        if !urls.isEmpty {
-            quickLookService.updateSelection(urls: urls)
         }
     }
 
@@ -103,29 +127,23 @@ struct ShelfView: View {
                 style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
             )
             .overlay {
-                content
-                    .padding()
-            }
-            .overlay(alignment: .topLeading) {
-                if !tvm.isEmpty {
-                    Button {
+                ZStack {
+                    // Covers the ring between the padded content and the panel
+                    // edge, plus the whole panel when the shelf is empty. The
+                    // marquee overlay only spans the ScrollView's content.
+                    ShelfBackgroundClickCatcher {
+                        guard !selection.isDragging, !selection.isMarqueeSelecting else { return }
                         selection.clear()
-                        for item in tvm.items { tvm.remove(item) }
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.75))
-                            .padding(6)
-                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .help("Vaciar shelf")
-                    .padding(6)
+
+                    content
+                        .padding()
                 }
             }
             .transaction { transaction in
                 transaction.animation = vm.animation
             }
+            .contentShape(Rectangle())
     }
 
     var content: some View {
@@ -137,33 +155,57 @@ struct ShelfView: View {
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.white, .gray)
                         .imageScale(.large)
-
-                    Text("Suelta archivos aquí")
+                    
+                    Text("Drop files here")
                         .foregroundStyle(.gray)
                         .font(.system(.title3, design: .rounded))
                         .fontWeight(.medium)
                 }
             } else {
-                GeometryReader { geo in
-                    let availableH = max(60, geo.size.height - 4)
-                    let tile: CGFloat = min(availableH, 96)
-                    let columns = [GridItem(.adaptive(minimum: tile, maximum: tile), spacing: spacing, alignment: .top)]
-
-                    ScrollView(.vertical, showsIndicators: true) {
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: spacing) {
-                            ForEach(tvm.items) { item in
-                                ShelfItemView(item: item, size: tile)
-                                    .environmentObject(quickLookService)
-                            }
+                ScrollView(.horizontal) {
+                    // The shelf can retain many items. An eager HStack creates
+                    // every cell at once, which starts bookmark resolution,
+                    // icon/thumbnail loading and drag-preview work for items
+                    // that are still off-screen. Keep that work scoped to the
+                    // visible cells as the user scrolls.
+                    LazyHStack(spacing: spacing) {
+                        ForEach(tvm.items) { item in
+                            ShelfItemView(item: item)
+                                .environmentObject(quickLookService)
                         }
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .scrollIndicators(.visible)
-                    .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
-                        handleDrop(providers: providers)
+                    // Stretch the content to at least the viewport so the
+                    // marquee overlay also covers the gap right of the last item
+                    // — that gap is where a rubber-band selection usually starts.
+                    .frame(
+                        minWidth: viewportSize.width,
+                        minHeight: viewportSize.height,
+                        alignment: .leading
+                    )
+                    .overlay {
+                        ShelfMarqueeSelectionView(
+                            onBackgroundClick: {
+                                guard !selection.isDragging else { return }
+                                selection.clear()
+                            },
+                            onActiveChange: { active in
+                                vm.setAutoCloseSuppression(active, token: autoCloseToken)
+                            }
+                        )
                     }
+                }
+                .padding(-spacing)
+                .scrollIndicators(.never)
+                // Measures the ScrollView itself (the viewport), not its
+                // content, so this only fires when the panel resizes.
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: ShelfViewportSizeKey.self, value: proxy.size)
+                    }
+                )
+                .onPreferenceChange(ShelfViewportSizeKey.self) { viewportSize = $0 }
+                .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
+                    handleDrop(providers: providers)
                 }
             }
         }
