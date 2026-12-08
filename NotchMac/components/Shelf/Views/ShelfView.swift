@@ -15,9 +15,42 @@ struct ShelfView: View {
     @StateObject var selection = ShelfSelectionModel.shared
     @StateObject private var quickLookService = QuickLookService()
     @Default(.enableAppleIntelligenceShelf) private var enableAIShelf
+    @Default(.showDropActions) private var showDropActionsSetting
+    @ObservedObject private var dropQuickLook = QuickLookService.dropShared
+    /// Zona de acciones visible mientras dura el arrastre (con margen para no parpadear
+    /// al pasar de una casilla a otra).
+    @State private var showingDropActions = false
+    @State private var hideDropActionsTask: Task<Void, Never>?
     private let spacing: CGFloat = 8
 
     var body: some View {
+        Group {
+            if showingDropActions {
+                DropActionsView()
+                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+            } else {
+                shelfBody
+                    .transition(.opacity)
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: showingDropActions)
+        .onChange(of: vm.anyDropZoneTargeting) { _, dragging in
+            guard showDropActionsSetting else { return }
+            hideDropActionsTask?.cancel()
+            if dragging {
+                showingDropActions = true
+            } else {
+                hideDropActionsTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    guard !Task.isCancelled else { return }
+                    showingDropActions = false
+                }
+            }
+        }
+        .quickLookPresenter(using: dropQuickLook)
+    }
+
+    private var shelfBody: some View {
         HStack(spacing: 12) {
             FileShareView()
                 .aspectRatio(1, contentMode: .fit)

@@ -270,6 +270,15 @@ struct AppleIntelligencePDFDropView: View {
     }
 
     private func runPipeline(url: URL) async {
+        await Self.summarize(url: url, vm: vm)
+    }
+
+    /// Resume un PDF y abre el panel de resumen. Compartido con la zona de soltar.
+    @MainActor static func summarize(url: URL, vm: BoringViewModel) async {
+        let state = AppleIntelligencePDFState.shared
+        let coordinator = BoringViewCoordinator.shared
+        let manager = AppleIntelligenceManager.shared
+        guard !state.isProcessing else { return }
         state.reset()
         state.fileName = url.lastPathComponent
         state.phase = .extracting

@@ -14,6 +14,7 @@ import QuickLook
 struct ShelfItemView: View {
     let item: ShelfItem
     var size: CGFloat = 110
+    @State private var metadataText: String?
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var selection = ShelfSelectionModel.shared
     @StateObject private var viewModel: ShelfItemViewModel
@@ -133,14 +134,36 @@ struct ShelfItemView: View {
     }
 
     private var textView: some View {
-        Text(item.displayName)
-            .font(.system(size: max(9, size * 0.105), weight: .medium))
-            .foregroundStyle(.primary)
-            .lineLimit(2)
-            .truncationMode(.middle)
-            .multilineTextAlignment(.center)
-            .minimumScaleFactor(0.8)
-            .frame(height: textHeight, alignment: .top)
+        VStack(spacing: 1) {
+            Text(item.displayName)
+                .font(.system(size: max(9, size * 0.105), weight: .medium))
+                .foregroundStyle(.primary)
+                .lineLimit(metadataText == nil ? 2 : 1)
+                .truncationMode(.middle)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.8)
+            if let metadataText {
+                Text(metadataText)
+                    .font(.system(size: max(8, size * 0.088), weight: .regular).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(height: textHeight, alignment: .top)
+        .task(id: item.id) { metadataText = Self.metadata(for: item) }
+    }
+
+    /// «PDF · 2,3 MB». Se calcula una vez por elemento, no en cada render.
+    private static func metadata(for item: ShelfItem) -> String? {
+        guard let url = item.fileURL else { return nil }
+        let ext = url.pathExtension.uppercased()
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
+        let sizeText: String? = {
+            if values?.isDirectory == true { return "Carpeta" }
+            guard let bytes = values?.fileSize else { return nil }
+            return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+        }()
+        return [ext.isEmpty ? nil : ext, sizeText].compactMap { $0 }.joined(separator: " · ").nilIfEmpty
     }
 
     private var backgroundView: some View {
@@ -398,4 +421,9 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
             return false
         }
     }
+}
+
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }
