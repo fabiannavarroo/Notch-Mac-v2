@@ -16,6 +16,11 @@ extension Defaults.Keys {
     static let notchMacOnboardingCompleted = Key<Bool>("notchMacOnboardingCompleted", default: false)
 }
 
+extension Notification.Name {
+    /// El hello de la primera apertura ha terminado y el notch se ha cerrado.
+    static let notchMacHelloFinished = Notification.Name("notchMacHelloFinished")
+}
+
 enum PermissionGate {
     /// Si las funciones pueden lanzar avisos de permisos del sistema por su cuenta.
     static var canPromptAutomatically: Bool {

@@ -191,6 +191,12 @@ struct ContentView: View {
             }
         }
         
+        // NotchMac: hello de la primera apertura en un notch compacto (mismo tamaño
+        // que DynamicIslandViewModel.calculateDynamicNotchSize).
+        if coordinator.firstLaunch && vm.notchState == .open {
+            return CGSize(width: 240, height: vm.effectiveClosedNotchHeight + 78)
+        }
+
         return notchTabContentSize(
             from: baseSize,
             view: coordinator.currentView,
@@ -1193,13 +1199,12 @@ struct ContentView: View {
                           // Centrada y con margen: el hueco del notch en la primera
                           // apertura es estrecho y alineada a la izquierda se cortaba.
                           HelloAnimation()
-                              .frame(width: 168, height: 67)
-                              .padding(.horizontal, 12)
+                              .frame(width: 150, height: 60)
                               .frame(maxWidth: .infinity, alignment: .center)
                               .onAppear(perform: {
                                   vm.closeHello()
                               })
-                              .padding(.top, 40)
+                              .padding(.top, 6)
                       }
                       Spacer()
                   } else {

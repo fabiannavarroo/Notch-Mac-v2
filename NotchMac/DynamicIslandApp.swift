@@ -1163,11 +1163,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // Skip onboarding window and welcome sound under UI testing.
         if coordinator.firstLaunch && !AppRuntimeEnvironment.isUITesting {
-            // La bienvenida aparece cuando termina la animación del hello (≈6 s),
-            // para que no la tape.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
-                self.showOnboardingWindow()
+            // La bienvenida aparece cuando el hello termina (para no cortarlo), con
+            // un margen de 15 s por si el hello no llegara a mostrarse.
+            var helloObserver: NSObjectProtocol?
+            var didShowOnboarding = false
+            let showOnce = { [weak self] in
+                guard !didShowOnboarding else { return }
+                didShowOnboarding = true
+                if let helloObserver { NotificationCenter.default.removeObserver(helloObserver) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    self?.showOnboardingWindow()
+                }
             }
+            helloObserver = NotificationCenter.default.addObserver(
+                forName: .notchMacHelloFinished, object: nil, queue: .main
+            ) { _ in showOnce() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { showOnce() }
             playWelcomeSound()
         } else {
             // Quien ya usaba la app no vuelve a pasar por la bienvenida.

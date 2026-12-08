@@ -509,6 +509,11 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     }
     
     private func calculateDynamicNotchSize() -> CGSize {
+        // NotchMac: durante el hello de la primera apertura el notch se abre solo
+        // lo justo para la animación, no a tamaño completo.
+        if coordinator.firstLaunch {
+            return CGSize(width: 240, height: effectiveClosedNotchHeight + 78)
+        }
         let baseSize = Defaults[.enableMinimalisticUI] ? minimalisticOpenNotchSize(isDynamicIslandMode: shouldUseDynamicIslandMode(for: screen)) : openNotchSize
 
         // Always resolved as if open, because that is what every caller is
@@ -596,6 +601,8 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
             withAnimation(self.animationLibrary.animation) {
                 self.close()
             }
+            // NotchMac: la bienvenida se abre al terminar el hello, no antes.
+            NotificationCenter.default.post(name: .notchMacHelloFinished, object: nil)
         }
     }
     
