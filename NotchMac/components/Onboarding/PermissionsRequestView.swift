@@ -68,21 +68,6 @@ struct OnboardingPermissionsView: View {
                     },
                     onOpenSettings: { openPrivacySettings("Privacy_Calendars") }
                 )
-                Divider().padding(.leading, 58)
-                PermissionRow(
-                    systemName: "camera.fill",
-                    tint: .green,
-                    title: "Camera",
-                    detail: "Powers the mirror so you can check your look. Nothing is recorded or stored.",
-                    state: cameraState,
-                    onAllow: {
-                        Task {
-                            await requestCamera()
-                            refreshStatuses()
-                        }
-                    },
-                    onOpenSettings: { openPrivacySettings("Privacy_Camera") }
-                )
             }
             .onboardingCardBackground()
             .frame(maxWidth: 480)

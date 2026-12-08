@@ -740,6 +740,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // NotchMac no usa el espejo con cámara: apágalo si quedó activado.
+        if Defaults[.showMirror] { Defaults[.showMirror] = false }
         // NotchMac: avisos de límite de uso de IA.
         UsageLimitAlerts.startBackgroundChecks()
         let userInfo: [String: Any] = [

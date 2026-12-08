@@ -181,7 +181,7 @@ func applyProfileSettings(_ profiles: Set<String>) {
     let isDesigner = profiles.contains("designer")
     if isDesigner {
         Defaults[.enableColorPickerFeature] = true
-        Defaults[.showMirror] = true
+        Defaults[.showMirror] = false
         Defaults[.lightingEffect] = true
         Defaults[.inlineHUD] = true
         Defaults[.enableStatsFeature] = false

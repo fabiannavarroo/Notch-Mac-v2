@@ -1457,7 +1457,7 @@ extension Defaults.Keys {
     static let perAppVolumeMuted = Key<Set<String>>("perAppVolumeMuted", default: [])
     // MARK: Caffeinate Feature
     static let enableCaffeinate = Key<Bool>("enableCaffeinate", default: true)
-    static let showCaffeinateIcon = Key<Bool>("showCaffeinateIcon", default: true)
+    static let showCaffeinateIcon = Key<Bool>("showCaffeinateIcon", default: false)
     static let caffeinateDefaultDuration = Key<CaffeinateDuration>("caffeinateDefaultDuration", default: .indefinite)
     static let caffeinateKeepsDisplayAwake = Key<Bool>("caffeinateKeepsDisplayAwake", default: true)
 
@@ -1466,7 +1466,7 @@ extension Defaults.Keys {
     static let showColorFormats = Key<Bool>("showColorFormats", default: true)
     static let colorPickerDisplayMode = Key<ColorPickerDisplayMode>("colorPickerDisplayMode", default: .panel)
     static let colorHistorySize = Key<Int>("colorHistorySize", default: 10)
-    static let showColorPickerIcon = Key<Bool>("showColorPickerIcon", default: true)
+    static let showColorPickerIcon = Key<Bool>("showColorPickerIcon", default: false)
     
     // MARK: Clipboard Feature
     static let enableClipboardManager = Key<Bool>("enableClipboardManager", default: true)
