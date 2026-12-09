@@ -15,13 +15,9 @@ cd "$ROOT"
 APP_NAME="NotchMac"
 DERIVED="$ROOT/build/Release"
 
+# Firma con el certificado fijo (nunca ad-hoc): ver scripts/sign-app.sh.
 sign_app() {
-  local app="$1"
-  for fw in "$app"/Contents/Helpers/* "$app"/Contents/Frameworks/*.framework "$app"/Contents/Frameworks/*.dylib; do
-    [[ -e "$fw" ]] || continue
-    codesign --force --sign - "$fw" >/dev/null
-  done
-  codesign --force --sign - --entitlements "$ROOT/NotchMac/NotchMac.entitlements" "$app" >/dev/null
+  "$ROOT/scripts/sign-app.sh" "$1"
 }
 
 if [[ $# -ge 1 ]]; then

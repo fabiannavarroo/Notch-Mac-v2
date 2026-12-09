@@ -25,62 +25,53 @@ import XCTest
 /// thing standing between a denied prompt and volume keys that behave natively
 /// for the rest of the session.
 final class MediaKeyTapRetryPolicyTests: XCTestCase {
+    private typealias Policy = MediaKeyTapRetryPolicy
+
     /// The common case: permission arrives seconds after the prompt.
-    func testKeepsRetryingEarlyOn() {
-        XCTAssertEqual(MediaKeyTapRetryPolicy.step(attempt: 1, elapsed: 2), .retry)
-        XCTAssertEqual(MediaKeyTapRetryPolicy.step(attempt: 5, elapsed: 10), .retry)
+    func testPollsFastEarlyOn() {
+        XCTAssertEqual(Policy.interval(attempt: 1, elapsed: 2), Policy.fastInterval)
+        XCTAssertEqual(Policy.interval(attempt: 5, elapsed: 10), Policy.fastInterval)
     }
 
     /// After the first minute, polling every two seconds is just burning
     /// wakeups for a user who has not opened System Settings.
-    func testBacksOffOnceAfterTheFastAttemptLimit() {
-        let limit = MediaKeyTapRetryPolicy.fastAttemptLimit
-        XCTAssertEqual(MediaKeyTapRetryPolicy.step(attempt: limit - 1, elapsed: 58), .retry)
-        XCTAssertEqual(MediaKeyTapRetryPolicy.step(attempt: limit, elapsed: 60), .backOff)
-        // Only once — a repeated .backOff would reinstall the timer every tick.
-        XCTAssertEqual(MediaKeyTapRetryPolicy.step(attempt: limit + 1, elapsed: 75), .retry)
+    func testBacksOffAfterTheFastAttemptLimit() {
+        let limit = Policy.fastAttemptLimit
+        XCTAssertEqual(Policy.interval(attempt: limit - 1, elapsed: 58), Policy.fastInterval)
+        XCTAssertEqual(Policy.interval(attempt: limit, elapsed: 60), Policy.slowInterval)
+        XCTAssertEqual(Policy.interval(attempt: limit + 1, elapsed: 75), Policy.slowInterval)
     }
 
-    /// Stop eventually rather than polling for the life of the process.
-    func testGivesUpAfterAnHour() {
-        let deadline = MediaKeyTapRetryPolicy.giveUpAfter
-        XCTAssertEqual(MediaKeyTapRetryPolicy.step(attempt: 200, elapsed: deadline - 1), .retry)
-        XCTAssertEqual(MediaKeyTapRetryPolicy.step(attempt: 200, elapsed: deadline), .giveUp)
+    /// Never give up: an ad-hoc signed update silently voids the Accessibility
+    /// grant, and the user may only re-grant it hours later. Giving up left the
+    /// native volume HUD drawing over the app's until relaunch.
+    func testIdlesInsteadOfGivingUpAfterAnHour() {
+        XCTAssertEqual(Policy.interval(attempt: 200, elapsed: Policy.idleAfter - 1), Policy.slowInterval)
+        XCTAssertEqual(Policy.interval(attempt: 200, elapsed: Policy.idleAfter), Policy.idleInterval)
+        XCTAssertEqual(Policy.interval(attempt: 10_000, elapsed: 86_400), Policy.idleInterval)
     }
 
-    /// The deadline outranks the back-off, so a tap that is still missing at
-    /// the hour mark stops instead of rescheduling itself.
-    func testGivingUpWinsOverBackingOff() {
-        XCTAssertEqual(
-            MediaKeyTapRetryPolicy.step(
-                attempt: MediaKeyTapRetryPolicy.fastAttemptLimit,
-                elapsed: MediaKeyTapRetryPolicy.giveUpAfter
-            ),
-            .giveUp
-        )
+    /// The idle cadence outranks the attempt count.
+    func testIdleWinsOverFastPhase() {
+        XCTAssertEqual(Policy.interval(attempt: 1, elapsed: Policy.idleAfter), Policy.idleInterval)
     }
 
-    /// A slower poll than the fast one, or the back-off would be pointless.
-    func testSlowIntervalIsSlowerThanFast() {
-        XCTAssertGreaterThan(MediaKeyTapRetryPolicy.slowInterval, MediaKeyTapRetryPolicy.fastInterval)
+    func testIntervalsGetSlowerInOrder() {
+        XCTAssertGreaterThan(Policy.slowInterval, Policy.fastInterval)
+        XCTAssertGreaterThan(Policy.idleInterval, Policy.slowInterval)
     }
 
-    /// Every other test here reads the schedule off the constants, so it would
-    /// still pass if the cadence changed underneath it. Pin the published
-    /// numbers: the changelog and the settings copy both promise these.
     func testScheduleMatchesTheDocumentedValues() {
-        XCTAssertEqual(MediaKeyTapRetryPolicy.fastInterval, 2)
-        XCTAssertEqual(MediaKeyTapRetryPolicy.slowInterval, 15)
-        XCTAssertEqual(MediaKeyTapRetryPolicy.fastAttemptLimit, 30)
-        XCTAssertEqual(MediaKeyTapRetryPolicy.giveUpAfter, 3600)
+        XCTAssertEqual(Policy.fastInterval, 2)
+        XCTAssertEqual(Policy.slowInterval, 15)
+        XCTAssertEqual(Policy.idleInterval, 60)
+        XCTAssertEqual(Policy.fastAttemptLimit, 30)
+        XCTAssertEqual(Policy.idleAfter, 3600)
     }
 
-    /// "Every 2s for the first minute" is the claim, and it only holds while
-    /// the interval and the attempt limit multiply out to 60s.
+    /// "Every 2s for the first minute" only holds while the interval and the
+    /// attempt limit multiply out to 60s.
     func testFastPhaseCoversExactlyTheFirstMinute() {
-        XCTAssertEqual(
-            MediaKeyTapRetryPolicy.fastInterval * Double(MediaKeyTapRetryPolicy.fastAttemptLimit),
-            60
-        )
+        XCTAssertEqual(Policy.fastInterval * Double(Policy.fastAttemptLimit), 60)
     }
 }

@@ -82,20 +82,41 @@ jobs:
             -quiet \
             build
 
-      - name: Locate app + ad-hoc sign with entitlements
+      # Firma con el certificado autofirmado fijo «NotchMac Self-Signed», nunca
+      # ad-hoc: una firma ad-hoc cambia en cada build y macOS deja de reconocer
+      # el permiso de Accesibilidad tras cada actualización (las teclas de
+      # volumen vuelven a sacar el HUD del sistema). Ver scripts/sign-app.sh.
+      - name: Import signing certificate
+        env:
+          P12_BASE64: ${{ secrets.NOTCHMAC_SIGN_P12 }}
+          P12_PASSWORD: ${{ secrets.NOTCHMAC_SIGN_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${P12_BASE64:-}" || -z "${P12_PASSWORD:-}" ]]; then
+            echo "::error::Faltan los secretos NOTCHMAC_SIGN_P12 / NOTCHMAC_SIGN_P12_PASSWORD"
+            exit 1
+          fi
+          KC="$RUNNER_TEMP/notchmac-sign.keychain-db"
+          KC_PASS="$(openssl rand -hex 24)"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/sign.p12"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security import "$RUNNER_TEMP/sign.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" >/dev/null
+          rm -f "$RUNNER_TEMP/sign.p12"
+          echo "NOTCHMAC_SIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
+
+      - name: Locate app + sign with entitlements
         id: app
         run: |
           set -euo pipefail
           APP="build/DerivedData/Build/Products/${CONFIG}/${APP_NAME}.app"
           test -d "$APP"
-          for FW in "$APP"/Contents/Helpers/* "$APP"/Contents/Frameworks/*.framework "$APP"/Contents/Frameworks/*.dylib; do
-            [ -e "$FW" ] || continue
-            codesign --force --sign - "$FW"
-          done
-          codesign --force --sign - \
-            --entitlements NotchMac/NotchMac.entitlements \
-            "$APP"
-          codesign --verify --verbose=2 "$APP"
+          scripts/sign-app.sh "$APP"
+          codesign -d -r- "$APP" 2>&1 | tee /dev/stderr \
+            | grep -q 'certificate root = H"475b067071ed69167668de16c5d3ef496b88f0f2"' \
+            || { echo "::error::La app no quedó firmada con el certificado publicado"; exit 1; }
           echo "path=$APP" >> "$GITHUB_OUTPUT"
 
       - name: Zip app
@@ -162,10 +183,15 @@ jobs:
             ## Instalación
             1. Descarga **${{ steps.dmg.outputs.file }}** y ábrelo.
             2. Arrastra **NotchMac** a la carpeta **Aplicaciones**.
-            3. Primera apertura: la app no está notarizada, así que macOS puede bloquearla.
-               Haz **clic derecho → Abrir** sobre NotchMac en Aplicaciones, o ve a
-               **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+            3. Primera apertura: la app no está notarizada, así que macOS la bloquea.
+               Ábrela una vez, cierra el aviso y ve a **Ajustes del Sistema → Privacidad y
+               seguridad → Abrir igualmente** (desde macOS 15 ya no vale «clic derecho → Abrir»).
                Alternativa en Terminal: `xattr -dr com.apple.quarantine /Applications/NotchMac.app`
+            4. Concede **Accesibilidad** cuando NotchMac lo pida.
+
+            NotchMac va firmada siempre con el mismo certificado, así que los permisos
+            se mantienen entre actualizaciones. Si vienes de la 2.0.1 o anterior, la
+            app te pedirá Accesibilidad una última vez: actívala en Ajustes.
 
             Si ya tienes NotchMac instalado, se actualizará solo (Sparkle usa el `.zip`).
 
@@ -237,3 +263,7 @@ jobs:
           else
             echo "appcast already up to date"
           fi
+
+      - name: Remove signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/notchmac-sign.keychain-db" 2>/dev/null || true

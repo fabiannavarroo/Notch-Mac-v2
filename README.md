@@ -8,11 +8,15 @@ NotchMac 2 está construido sobre el código de [Atoll](https://github.com/Ebull
 
 1. Descarga el `.dmg` de la [última release](https://github.com/fabiannavarroo/Notch-Mac-v2/releases/latest) y ábrelo.
 2. Arrastra **NotchMac** a la carpeta **Aplicaciones**.
-3. **Primera apertura:** la app está firmada ad-hoc y no notarizada, así que macOS puede bloquearla. Haz **clic derecho → Abrir** sobre NotchMac en Aplicaciones, o ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. También puedes ejecutar:
+3. **Primera apertura:** la app no está notarizada por Apple, así que macOS la bloquea la primera vez. Ábrela una vez, cierra el aviso y ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente** (desde macOS 15 ya no vale «clic derecho → Abrir»). También puedes ejecutar:
 
    ```bash
    xattr -dr com.apple.quarantine /Applications/NotchMac.app
    ```
+
+4. Concede **Accesibilidad** cuando NotchMac lo pida (hace falta para que las teclas de volumen y brillo muestren solo el HUD de NotchMac).
+
+A partir de ahí NotchMac se actualiza sola con Sparkle (se puede desactivar en Ajustes → Acerca de). Desde la 2.0.2 la app va firmada siempre con el mismo certificado, así que los permisos se mantienen entre actualizaciones.
 
 A partir de ahí NotchMac se actualiza sola con Sparkle (se puede desactivar en Ajustes → Acerca de).
 

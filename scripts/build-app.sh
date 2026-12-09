@@ -22,23 +22,10 @@ xcodebuild \
   CODE_SIGNING_ALLOWED=NO \
   build -quiet
 
-# Sign the same way the release workflow does (release-fork.yml) so local
-# builds behave like shipped ones. A plain `--deep --sign -` strips entitlements
-# (breaks TCC prompts) and lets Xcode's default sandbox stick on the helper,
-# which blocks DisplayServices brightness writes. Sign each piece explicitly.
-#
-# Se firma con el certificado «Apple Development» si existe: una firma ad-hoc
-# (`-`) cambia en cada compilación y macOS vuelve a pedir todos los permisos
-# como si fuera otra app. Con un certificado fijo los permisos se mantienen.
-SIGN_ID="${NOTCHMAC_SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')}"
-SIGN_ID="${SIGN_ID:--}"
-for FW in "$APP_PATH"/Contents/Helpers/* "$APP_PATH"/Contents/Frameworks/*.framework "$APP_PATH"/Contents/Frameworks/*.dylib; do
-  [[ -e "$FW" ]] || continue
-  codesign --force --sign "$SIGN_ID" "$FW" >/dev/null
-done
-codesign --force --sign "$SIGN_ID" \
-  --entitlements "$ROOT_DIR/NotchMac/NotchMac.entitlements" \
-  "$APP_PATH" >/dev/null
+# Firma igual que el release (scripts/sign-app.sh): con el certificado fijo
+# «NotchMac Self-Signed», así esta compilación comparte los permisos de
+# Accesibilidad con la app instalada y no los pierde al recompilar.
+"$ROOT_DIR/scripts/sign-app.sh" "$APP_PATH" --allow-adhoc
 
 echo "$APP_PATH"
 

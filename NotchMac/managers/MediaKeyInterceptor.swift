@@ -70,32 +70,31 @@ struct MediaKeyConfiguration {
     )
 }
 
-/// How hard to keep trying to install the media key event tap.
+/// How often to retry installing the media key event tap.
 ///
 /// Accessibility is usually granted within a few seconds of the prompt, so the
-/// first attempts are quick; after that the poll would just be burning wakeups,
-/// and past an hour the user is not coming back to the prompt this session.
+/// first attempts are quick. After that the poll backs off, and after an hour it
+/// drops to an idle cadence — but it never stops. An ad-hoc signed build loses
+/// its Accessibility grant on every update (the switch in System Settings stays
+/// on while macOS ignores it), and the user may fix it hours later; giving up
+/// left the volume keys falling through to macOS, which then drew its own HUD
+/// on top of this app's for the rest of the session. Each poll is a single
+/// `AXIsProcessTrusted()` call, so idling costs next to nothing.
 enum MediaKeyTapRetryPolicy {
     static let fastInterval: TimeInterval = 2
     static let slowInterval: TimeInterval = 15
+    static let idleInterval: TimeInterval = 60
     /// Attempts at `fastInterval` before backing off — the first minute.
     static let fastAttemptLimit = 30
-    static let giveUpAfter: TimeInterval = 3600
+    /// Past this, poll at `idleInterval`.
+    static let idleAfter: TimeInterval = 3600
 
-    enum Step: Equatable {
-        /// Try again on the current schedule.
-        case retry
-        /// Try again now, but reschedule the timer at `slowInterval` first.
-        case backOff
-        /// Stop polling.
-        case giveUp
-    }
-
-    static func step(attempt: Int, elapsed: TimeInterval) -> Step {
-        if elapsed >= giveUpAfter {
-            return .giveUp
+    /// The interval the retry timer should run at after `attempt` attempts.
+    static func interval(attempt: Int, elapsed: TimeInterval) -> TimeInterval {
+        if elapsed >= idleAfter {
+            return idleInterval
         }
-        return attempt == fastAttemptLimit ? .backOff : .retry
+        return attempt >= fastAttemptLimit ? slowInterval : fastInterval
     }
 }
 
@@ -153,6 +152,7 @@ final class MediaKeyInterceptor {
     private var retryTimer: Timer?
     private var retryStartDate: Date?
     private var retryAttempts = 0
+    private var retryInterval: TimeInterval = 0
 #if canImport(ApplicationServices)
     private var didRequestAccessibilityPrompt = false
 #endif
@@ -249,7 +249,7 @@ final class MediaKeyInterceptor {
     /// Polls for the tap becoming creatable. Accessibility is granted in System
     /// Settings while the app is already running and tccd publishes no
     /// notification for it, so polling is the only signal available.
-    /// `MediaKeyTapRetryPolicy` decides how often, and when to stop.
+    /// `MediaKeyTapRetryPolicy` decides how often.
     private func scheduleTapRetry() {
         guard retryTimer == nil else { return }
         retryStartDate = Date()
@@ -260,6 +260,7 @@ final class MediaKeyInterceptor {
 
     private func installRetryTimer(interval: TimeInterval) {
         retryTimer?.invalidate()
+        retryInterval = interval
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] timer in
             guard let self else {
                 timer.invalidate()
@@ -280,15 +281,9 @@ final class MediaKeyInterceptor {
         retryAttempts += 1
         let elapsed = retryStartDate.map { Date().timeIntervalSince($0) } ?? 0
 
-        switch MediaKeyTapRetryPolicy.step(attempt: retryAttempts, elapsed: elapsed) {
-        case .giveUp:
-            NSLog("⚠️ Giving up on media key interception; grant Accessibility and reopen NotchMac")
-            cancelTapRetry()
-            return
-        case .backOff:
-            installRetryTimer(interval: MediaKeyTapRetryPolicy.slowInterval)
-        case .retry:
-            break
+        let interval = MediaKeyTapRetryPolicy.interval(attempt: retryAttempts, elapsed: elapsed)
+        if interval != retryInterval {
+            installRetryTimer(interval: interval)
         }
 
         // Cheap gate: tapCreate cannot succeed without Accessibility, and asking
@@ -309,6 +304,7 @@ final class MediaKeyInterceptor {
         retryTimer = nil
         retryStartDate = nil
         retryAttempts = 0
+        retryInterval = 0
     }
 
     func stop() {

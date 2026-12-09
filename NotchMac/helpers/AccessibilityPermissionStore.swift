@@ -75,9 +75,33 @@ final class AccessibilityPermissionStore: ObservableObject {
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         guard Defaults[.didAutoPromptAccessibilityForBuild] != build else { return }
         Defaults[.didAutoPromptAccessibilityForBuild] = build
+        resetStaleAccessibilityEntry()
         let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         _ = AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
 #endif
+    }
+
+    /// Borra la entrada de NotchMac en Accesibilidad antes de pedir el permiso.
+    ///
+    /// Las versiones firmadas ad-hoc dejaban, tras cada actualización, una
+    /// entrada «fantasma»: el interruptor sale encendido en Ajustes pero macOS
+    /// la ignora porque no coincide con la firma nueva, y encenderlo no hace
+    /// nada. Sin esa entrada, el aviso crea una limpia y basta con activarla.
+    /// Solo se llega aquí si la app no tiene permiso, así que no hay nada válido
+    /// que perder; `tccutil` puede resetear la propia app sin contraseña.
+    nonisolated private static func resetStaleAccessibilityEntry() {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        task.arguments = ["reset", "Accessibility", bundleID]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        do {
+            try task.run()
+            task.waitUntilExit()
+        } catch {
+            NSLog("⚠️ No se pudo limpiar la entrada de Accesibilidad: \(error)")
+        }
     }
 
     func refreshStatus() {
