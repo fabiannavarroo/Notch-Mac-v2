@@ -944,6 +944,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Observe terminal settings changes
         Defaults.publisher(.enableTerminalFeature, options: []).sink { [weak self] _ in
             self?.debouncedUpdateWindowSize()
+            // The terminal hotkey is only registered while the feature is on.
+            Task { @MainActor [weak self] in
+                self?.updateFeatureShortcutAvailability()
+            }
         }.store(in: &cancellables)
 
         Defaults.publisher(.terminalMaxHeightFraction, options: []).sink { [weak self] _ in
@@ -998,6 +1002,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.updateFeatureShortcutAvailability()
             }
         }.store(in: &cancellables)
+
+        // Each hotkey's own switch in the Shortcuts pane. Without these the
+        // row would flip the default but leave the hotkey registered until the
+        // next launch.
+        for descriptor in ShortcutCatalog.all {
+            Defaults.publisher(descriptor.enabledKey, options: []).sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.updateFeatureShortcutAvailability()
+                }
+            }.store(in: &cancellables)
+        }
 
         // The hide option changes fullscreen visibility, not Spaces pinning.
         // Re-sync in case the user changes it while macOS is moving Spaces.
@@ -1098,7 +1113,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
             guard let self = self else { return }
-            guard Defaults[.enableShortcuts] else { return }
+            guard ShortcutCatalog.isActive(.toggleSneakPeek) else { return }
 
             self.coordinator.toggleSneakPeek(
                 status: !self.coordinator.sneakPeek.show,
@@ -1109,7 +1124,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         KeyboardShortcuts.onKeyDown(for: .toggleNotchOpen) { [weak self] in
             guard let self = self else { return }
-            guard Defaults[.enableShortcuts] else { return }
+            guard ShortcutCatalog.isActive(.toggleNotchOpen) else { return }
 
             let mouseLocation = NSEvent.mouseLocation
 
@@ -1484,13 +1499,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         optionalShortcutHandlersRegistered = true
 
         KeyboardShortcuts.onKeyDown(for: .startDemoTimer) {
-            guard Defaults[.enableShortcuts], Defaults[.enableTimerFeature] else { return }
+            guard ShortcutCatalog.isActive(.startDemoTimer) else { return }
             TimerManager.shared.startDemoTimer(duration: 300)
         }
 
         KeyboardShortcuts.onKeyDown(for: .clipboardHistoryPanel) { [weak self] in
             guard let self else { return }
-            guard Defaults[.enableShortcuts], Defaults[.enableClipboardManager] else { return }
+            guard ShortcutCatalog.isActive(.clipboardHistoryPanel) else { return }
 
             // An external clipboard app owns the feature: hand the shortcut to it and
             // skip Atoll's own history entirely.
@@ -1552,18 +1567,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         KeyboardShortcuts.onKeyDown(for: .colorPickerPanel) {
-            guard Defaults[.enableShortcuts], Defaults[.enableColorPickerFeature] else { return }
+            guard ShortcutCatalog.isActive(.colorPickerPanel) else { return }
             ColorPickerPanelManager.shared.toggleColorPickerPanel()
         }
 
         KeyboardShortcuts.onKeyDown(for: .toggleCaffeinate) {
-            guard Defaults[.enableShortcuts], Defaults[.enableCaffeinate] else { return }
+            guard ShortcutCatalog.isActive(.toggleCaffeinate) else { return }
             CaffeinateManager.shared.toggle()
         }
 
         KeyboardShortcuts.onKeyDown(for: .toggleTerminalTab) { [weak self] in
             guard let self else { return }
-            guard Defaults[.enableShortcuts], Defaults[.enableTerminalFeature] else { return }
+            guard ShortcutCatalog.isActive(.toggleTerminalTab) else { return }
 
             // A popped-out terminal lives in its own window; bring that forward.
             if TerminalManager.shared.isPoppedOut {
@@ -1596,14 +1611,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     }
 
+    /// Registers or unregisters every catalogued hotkey with the system to
+    /// match the Shortcuts pane: the master switch, the hotkey's own switch and
+    /// the feature it drives. Driving this off `ShortcutCatalog` rather than a
+    /// hand-written list is what keeps a hotkey from staying registered after
+    /// its row has been switched off.
     @MainActor
     private func updateFeatureShortcutAvailability() {
-        updateShortcut(.startDemoTimer, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableTimerFeature])
-        // An external clipboard app owns the clipboard hotkey while it is selected.
+        for descriptor in ShortcutCatalog.all {
+            // An external clipboard app owns the clipboard hotkey while it is
+            // selected, so that one is settled by the provider manager below.
+            guard descriptor.name != .clipboardHistoryPanel else { continue }
+            updateShortcut(descriptor.name, isEnabled: descriptor.isActive)
+        }
         ClipboardProviderManager.shared.syncShortcutRegistration()
-        updateShortcut(.colorPickerPanel, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableColorPickerFeature])
-        updateShortcut(.toggleTerminalTab, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableTerminalFeature])
-        updateShortcut(.toggleCaffeinate, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableCaffeinate])
     }
 
     @MainActor

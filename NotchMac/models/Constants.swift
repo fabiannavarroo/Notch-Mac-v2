@@ -1529,6 +1529,17 @@ extension Defaults.Keys {
     
     // MARK: Keyboard Shortcuts
     static let enableShortcuts = Key<Bool>("enableShortcuts", default: true)
+
+    /// Per-shortcut switches, so a single hotkey can be turned off without
+    /// losing the key combination recorded for it and without disabling the
+    /// feature it triggers. `ShortcutCatalog` pairs each key with its hotkey.
+    static let shortcutEnabledToggleSneakPeek = Key<Bool>("shortcutEnabledToggleSneakPeek", default: true)
+    static let shortcutEnabledToggleNotchOpen = Key<Bool>("shortcutEnabledToggleNotchOpen", default: true)
+    static let shortcutEnabledToggleCaffeinate = Key<Bool>("shortcutEnabledToggleCaffeinate", default: true)
+    static let shortcutEnabledStartDemoTimer = Key<Bool>("shortcutEnabledStartDemoTimer", default: true)
+    static let shortcutEnabledClipboardHistoryPanel = Key<Bool>("shortcutEnabledClipboardHistoryPanel", default: true)
+    static let shortcutEnabledColorPickerPanel = Key<Bool>("shortcutEnabledColorPickerPanel", default: true)
+    static let shortcutEnabledToggleTerminalTab = Key<Bool>("shortcutEnabledToggleTerminalTab", default: true)
     
     // MARK: System HUD Feature
     static let enableSystemHUD = Key<Bool>("enableSystemHUD", default: true)

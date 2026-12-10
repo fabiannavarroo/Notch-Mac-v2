@@ -459,8 +459,15 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .extensions, title: "Browse the Marketplace", keywords: ["marketplace", "extensions", "install", "download", "store", "getatoll"], highlightID: SettingsTab.extensions.highlightID(for: "Browse the Marketplace")),
 
         // Shortcuts
-        SettingsSearchEntry(tab: .shortcuts, title: "Enable global keyboard shortcuts", keywords: ["keyboard", "shortcut"], highlightID: SettingsTab.shortcuts.highlightID(for: "Enable global keyboard shortcuts")),
+        SettingsSearchEntry(tab: .shortcuts, title: "Enable global keyboard shortcuts", keywords: ["keyboard", "shortcut", "hotkey"], highlightID: SettingsTab.shortcuts.highlightID(for: "Enable global keyboard shortcuts")),
         SettingsSearchEntry(tab: .shortcuts, title: "Close automatically after 3 seconds", keywords: ["toggle notch open", "auto close", "auto hide", "shortcut", "hotkey"], highlightID: SettingsTab.shortcuts.highlightID(for: "Close automatically after 3 seconds")),
+        SettingsSearchEntry(tab: .shortcuts, title: "Open or close the notch", keywords: ["shortcut", "hotkey", "toggle notch", "open notch"], highlightID: SettingsTab.shortcuts.highlightID(for: String(localized: "Open or close the notch"))),
+        SettingsSearchEntry(tab: .shortcuts, title: "Show Sneak Peek", keywords: ["shortcut", "hotkey", "sneak peek", "now playing"], highlightID: SettingsTab.shortcuts.highlightID(for: String(localized: "Show Sneak Peek"))),
+        SettingsSearchEntry(tab: .shortcuts, title: "Start a 5-minute timer", keywords: ["shortcut", "hotkey", "timer", "demo"], highlightID: SettingsTab.shortcuts.highlightID(for: String(localized: "Start a 5-minute timer"))),
+        SettingsSearchEntry(tab: .shortcuts, title: "Clipboard history", keywords: ["shortcut", "hotkey", "clipboard", "history", "paste"], highlightID: SettingsTab.shortcuts.highlightID(for: String(localized: "Clipboard history"))),
+        SettingsSearchEntry(tab: .shortcuts, title: "Color picker", keywords: ["shortcut", "hotkey", "color", "eyedropper", "picker"], highlightID: SettingsTab.shortcuts.highlightID(for: String(localized: "Color picker"))),
+        SettingsSearchEntry(tab: .shortcuts, title: "Open or close the terminal", keywords: ["shortcut", "hotkey", "terminal", "shell", "console"], highlightID: SettingsTab.shortcuts.highlightID(for: String(localized: "Open or close the terminal"))),
+        SettingsSearchEntry(tab: .shortcuts, title: "Keep Awake", keywords: ["shortcut", "hotkey", "caffeinate", "keep awake", "sleep"], highlightID: SettingsTab.shortcuts.highlightID(for: String(localized: "Keep Awake"))),
 
         // Timer
         SettingsSearchEntry(tab: .timer, title: "Enable timer feature", keywords: ["timer", "enable"], highlightID: SettingsTab.timer.highlightID(for: "Enable timer feature")),
@@ -7346,15 +7353,40 @@ private func copyLatestCrashReport() {
 }
 
 struct Shortcuts: View {
-    @Default(.enableTimerFeature) var enableTimerFeature
-    @Default(.enableClipboardManager) var enableClipboardManager
-    @Default(.enableShortcuts) var enableShortcuts
-    @Default(.enableStatsFeature) var enableStatsFeature
-    @Default(.enableColorPickerFeature) var enableColorPickerFeature
-    @Default(.enableCaffeinate) var enableCaffeinateFeature
+    @Default(.enableShortcuts) private var enableShortcuts
+    // The pane reads each feature flag so a row re-renders the moment its
+    // feature is turned on or off in another pane.
+    @Default(.enableTimerFeature) private var enableTimerFeature
+    @Default(.enableClipboardManager) private var enableClipboardManager
+    @Default(.enableColorPickerFeature) private var enableColorPickerFeature
+    @Default(.enableTerminalFeature) private var enableTerminalFeature
+    @Default(.enableCaffeinate) private var enableCaffeinateFeature
+
+    // The per-hotkey switches. Reading them through `@Default` here is what
+    // redraws the count and the bulk buttons when a row — or "Turn all off" —
+    // changes one; `activeCount` alone reads `Defaults` without observing it.
+    @Default(.shortcutEnabledToggleSneakPeek) private var sneakPeekOn
+    @Default(.shortcutEnabledToggleNotchOpen) private var notchOpenOn
+    @Default(.shortcutEnabledToggleCaffeinate) private var caffeinateOn
+    @Default(.shortcutEnabledStartDemoTimer) private var demoTimerOn
+    @Default(.shortcutEnabledClipboardHistoryPanel) private var clipboardOn
+    @Default(.shortcutEnabledColorPickerPanel) private var colorPickerOn
+    @Default(.shortcutEnabledToggleTerminalTab) private var terminalOn
 
     private func highlightID(_ title: String) -> String {
         SettingsTab.shortcuts.highlightID(for: title)
+    }
+
+    /// How many hotkeys would fire right now, for the summary line: switched on
+    /// and with their feature available.
+    private var activeCount: Int {
+        ShortcutCatalog.all.filter { Defaults[$0.enabledKey] && $0.isFeatureAvailable }.count
+    }
+
+    /// How many are switched on, ignoring whether the feature is available.
+    /// The bulk buttons act on the switches, so they key off this.
+    private var switchedOnCount: Int {
+        ShortcutCatalog.all.filter { Defaults[$0.enabledKey] }.count
     }
 
     var body: some View {
@@ -7364,135 +7396,54 @@ struct Shortcuts: View {
                     Text("Enable global keyboard shortcuts")
                 }
                 .settingsHighlight(id: highlightID("Enable global keyboard shortcuts"))
+
+                LabeledContent {
+                    Text("\(activeCount) of \(ShortcutCatalog.all.count)")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                } label: {
+                    Text("Shortcuts turned on")
+                }
+
+                HStack {
+                    Button("Turn all on") { setAllEnabled(true) }
+                        .disabled(!enableShortcuts || switchedOnCount == ShortcutCatalog.all.count)
+                    Button("Turn all off") { setAllEnabled(false) }
+                        .disabled(!enableShortcuts || switchedOnCount == 0)
+                    Spacer()
+                    Button("Reset to defaults", action: resetToDefaults)
+                        .disabled(!enableShortcuts)
+                }
             } header: {
                 Text("General")
             } footer: {
-                Text("When disabled, all keyboard shortcuts will be inactive. You can still use the UI controls.")
+                Text("Every shortcut below can be turned on or off on its own. Turning one off keeps its key combination, so it comes back unchanged when you turn it on again.")
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(.secondary)
                     .font(.caption)
             }
 
             if enableShortcuts {
-                Section {
-                    KeyboardShortcuts.Recorder("Toggle Sneak Peek:", name: .toggleSneakPeek)
-                        .disabled(!enableShortcuts)
-                } header: {
-                    Text("Media")
-                } footer: {
-                    Text("Sneak Peek shows the media title and artist under the notch for a few seconds.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                Section {
-                    VStack(alignment: .leading) {
-                        KeyboardShortcuts.Recorder("Toggle Keep Awake:", name: .toggleCaffeinate)
-                            .disabled(!enableShortcuts || !enableCaffeinateFeature)
-                        if !enableCaffeinateFeature {
-                            Text("Keep Awake is disabled")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 2)
+                ForEach(ShortcutCatalog.populatedCategories) { category in
+                    Section {
+                        ForEach(ShortcutCatalog.entries(in: category)) { descriptor in
+                            ShortcutRow(descriptor: descriptor)
+                                .settingsHighlight(id: highlightID(descriptor.title))
                         }
+                    } header: {
+                        Label(category.title, systemImage: category.systemImage)
                     }
-                } header: {
-                    Text("Keep Awake")
-                } footer: {
-                    Text("Starts the default duration set in General, or ends a running session.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
                 }
 
                 Section {
-                    KeyboardShortcuts.Recorder("Toggle Notch Open:", name: .toggleNotchOpen)
-                        .disabled(!enableShortcuts)
                     Defaults.Toggle(key: .autoCloseNotchOpenedByShortcut) {
                         Text("Close automatically after 3 seconds")
                     }
-                    .disabled(!enableShortcuts)
                     .settingsHighlight(id: highlightID("Close automatically after 3 seconds"))
                 } header: {
-                    Text("Navigation")
+                    Text("Behaviour")
                 } footer: {
-                    Text("Toggle the Dynamic Island open or closed from anywhere.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                Section {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            KeyboardShortcuts.Recorder("Start Demo Timer:", name: .startDemoTimer)
-                                .disabled(!enableShortcuts || !enableTimerFeature)
-                            if !enableTimerFeature {
-                                Text("Timer feature is disabled")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 2)
-                            }
-                        }
-                        Spacer()
-                    }
-                } header: {
-                    Text("Timer")
-                } footer: {
-                    Text("Starts a 5-minute demo timer to test the timer live activity feature. Only works when timer feature is enabled.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                Section {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            KeyboardShortcuts.Recorder("Clipboard History:", name: .clipboardHistoryPanel)
-                                .disabled(!enableShortcuts || !enableClipboardManager)
-                            if !enableClipboardManager {
-                                Text("Clipboard feature is disabled")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 2)
-                            }
-                        }
-                        Spacer()
-                    }
-                } header: {
-                    Text("Clipboard")
-                } footer: {
-                    Group {
-                        if let shortcut = boundShortcutDescription(for: .clipboardHistoryPanel) {
-                            Text("Opens the clipboard history panel, currently \(shortcut). Only works when clipboard feature is enabled.")
-                        } else {
-                            Text("Opens the clipboard history panel. No shortcut is set. Only works when clipboard feature is enabled.")
-                        }
-                    }
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
-                }
-
-                Section {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            KeyboardShortcuts.Recorder("Color Picker Panel:", name: .colorPickerPanel)
-                                .disabled(!enableShortcuts || !enableColorPickerFeature)
-                            if !enableColorPickerFeature {
-                                Text("Color Picker feature is disabled")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 2)
-                            }
-                        }
-                        Spacer()
-                    }
-                } header: {
-                    Text("Color picker")
-                } footer: {
-                    Text("Opens the color picker panel for screen color capture. Default is Cmd+Shift+P. Only works when color picker feature is enabled.")
+                    Text("Applies to the notch opened with “Open or close the notch”.")
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.secondary)
                         .font(.caption)
@@ -7500,11 +7451,11 @@ struct Shortcuts: View {
             } else {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Keyboard shortcuts are disabled")
+                        Text("Keyboard shortcuts are turned off")
                             .font(.headline)
                             .foregroundStyle(.secondary)
 
-                        Text("Enable global keyboard shortcuts above to customize your shortcuts.")
+                        Text("Turn on global keyboard shortcuts above to see and customise the list.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -7513,6 +7464,97 @@ struct Shortcuts: View {
             }
         }
         .navigationTitle("Shortcuts")
+    }
+
+    private func setAllEnabled(_ isEnabled: Bool) {
+        for descriptor in ShortcutCatalog.all {
+            Defaults[descriptor.enabledKey] = isEnabled
+        }
+    }
+
+    /// Puts every hotkey back to its shipped key combination and switches it
+    /// on, the way a fresh install starts out.
+    private func resetToDefaults() {
+        for descriptor in ShortcutCatalog.all {
+            Defaults.reset(descriptor.enabledKey)
+            KeyboardShortcuts.reset(descriptor.name)
+        }
+    }
+}
+
+/// One hotkey: its own switch, the recorder, and why it might be inert.
+private struct ShortcutRow: View {
+    let descriptor: ShortcutDescriptor
+
+    @Default(.enableShortcuts) private var enableShortcuts
+    @State private var isEnabled: Bool
+
+    init(descriptor: ShortcutDescriptor) {
+        self.descriptor = descriptor
+        _isEnabled = State(initialValue: Defaults[descriptor.enabledKey])
+    }
+
+    private var isFeatureAvailable: Bool { descriptor.isFeatureAvailable }
+    private var isEditable: Bool { enableShortcuts && isEnabled && isFeatureAvailable }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Image(systemName: descriptor.systemImage)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 22, height: 22)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill((isEditable ? Color.accentColor : Color.secondary).gradient)
+                    )
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(descriptor.title)
+                        .foregroundStyle(isEnabled ? .primary : .secondary)
+                    Text(descriptor.summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 12)
+
+                KeyboardShortcuts.Recorder(descriptor.title, name: descriptor.name)
+                    .labelsHidden()
+                    .disabled(!isEditable)
+
+                Toggle("", isOn: $isEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .disabled(!enableShortcuts)
+                    .accessibilityLabel(descriptor.title)
+            }
+
+            if !isFeatureAvailable, let featureTitle = descriptor.featureTitle {
+                let pane = descriptor.featureTab ?? featureTitle
+                Label {
+                    Text("\(featureTitle) is turned off — turn it on in \(pane) for this shortcut to do anything.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.yellow)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 32)
+            }
+        }
+        .padding(.vertical, 2)
+        .onChange(of: isEnabled) { _, newValue in
+            Defaults[descriptor.enabledKey] = newValue
+        }
+        // Keeps the row in step when the value changes elsewhere, e.g. the
+        // "Turn all off" button or an imported settings file.
+        .onReceive(Defaults.publisher(descriptor.enabledKey).map(\.newValue)) { newValue in
+            if newValue != isEnabled { isEnabled = newValue }
+        }
     }
 }
 

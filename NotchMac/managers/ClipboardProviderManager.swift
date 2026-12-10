@@ -215,7 +215,7 @@ final class ClipboardProviderManager: ObservableObject {
     /// registration would silently bring the collision back. The app delegate's feature
     /// shortcut refresh calls this too, so the two never disagree.
     func syncShortcutRegistration() {
-        if Defaults[.enableShortcuts] && Self.usesBuiltInClipboard {
+        if ShortcutCatalog.isActive(.clipboardHistoryPanel) && Self.usesBuiltInClipboard {
             KeyboardShortcuts.enable(.clipboardHistoryPanel)
         } else {
             KeyboardShortcuts.disable(.clipboardHistoryPanel)
