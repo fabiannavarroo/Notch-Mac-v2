@@ -1475,7 +1475,7 @@ class StatsManager: ObservableObject {
     }
 
     var batteryString: String {
-        guard let level = batteryLevel else { return String(localized: "No disponible") }
+        guard let level = batteryLevel else { return String(localized: "Not available") }
         return String(format: "%.0f%%", level) + (batteryIsCharging ? " ⚡︎" : "")
     }
 

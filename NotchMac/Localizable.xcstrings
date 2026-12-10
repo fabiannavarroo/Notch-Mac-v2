@@ -36872,8 +36872,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable colored spectrograms"
+            "state" : "translated",
+            "value" : "Activar espectrogramas de color"
           }
         },
         "fr" : {
@@ -37604,8 +37604,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable haptics"
+            "state" : "translated",
+            "value" : "Activar respuesta háptica"
           }
         },
         "fr" : {
@@ -45492,8 +45492,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "HUD style"
+            "state" : "translated",
+            "value" : "Estilo del HUD"
           }
         },
         "fr" : {
@@ -46456,8 +46456,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hide only when NowPlaying app is in fullscreen"
+            "state" : "translated",
+            "value" : "Ocultar solo cuando la app que reproduce esté en pantalla completa"
           }
         },
         "fr" : {
@@ -46648,8 +46648,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hierarchical"
+            "state" : "translated",
+            "value" : "Jerárquico"
           }
         },
         "fr" : {
@@ -48757,8 +48757,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installed extensions"
+            "state" : "translated",
+            "value" : "Extensiones instaladas"
           }
         },
         "fr" : {
@@ -50073,8 +50073,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Later"
+            "state" : "translated",
+            "value" : "Más tarde"
           }
         },
         "fr" : {
@@ -54525,8 +54525,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Match menubar height"
+            "state" : "translated",
+            "value" : "Igualar la altura de la barra de menús"
           }
         },
         "fr" : {
@@ -54643,8 +54643,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Match real notch size"
+            "state" : "translated",
+            "value" : "Igualar el tamaño real del notch"
           }
         },
         "fr" : {
@@ -54898,8 +54898,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Max Capacity: %lld%%"
+            "state" : "translated",
+            "value" : "Capacidad máxima: %lld%%"
           }
         },
         "fr" : {
@@ -55076,8 +55076,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media"
+            "state" : "translated",
+            "value" : "Multimedia"
           }
         },
         "fr" : {
@@ -55461,8 +55461,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media Source"
+            "state" : "translated",
+            "value" : "Fuente multimedia"
           }
         },
         "fr" : {
@@ -55581,8 +55581,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media change with horizontal gestures"
+            "state" : "translated",
+            "value" : "Cambiar de pista con gestos horizontales"
           }
         },
         "fr" : {
@@ -55700,8 +55700,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media controls"
+            "state" : "translated",
+            "value" : "Controles multimedia"
           }
         },
         "fr" : {
@@ -55819,8 +55819,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media inactivity timeout"
+            "state" : "translated",
+            "value" : "Tiempo de inactividad multimedia"
           }
         },
         "fr" : {
@@ -56004,8 +56004,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media playback live activity"
+            "state" : "translated",
+            "value" : "Actividad en vivo de reproducción"
           }
         },
         "fr" : {
@@ -56661,8 +56661,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Menubar icon"
+            "state" : "translated",
+            "value" : "Icono de la barra de menús"
           }
         },
         "fr" : {
@@ -57645,8 +57645,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Minimum hover duration"
+            "state" : "translated",
+            "value" : "Duración mínima del hover"
           }
         },
         "fr" : {
@@ -57821,8 +57821,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mirror"
+            "state" : "translated",
+            "value" : "Espejo"
           }
         },
         "fr" : {
@@ -58063,8 +58063,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mirror shape"
+            "state" : "translated",
+            "value" : "Forma del espejo"
           }
         },
         "fr" : {
@@ -59434,8 +59434,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Need Restart"
+            "state" : "translated",
+            "value" : "Requiere reiniciar"
           }
         },
         "fr" : {
@@ -59888,8 +59888,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Never hide"
+            "state" : "translated",
+            "value" : "No ocultar nunca"
           }
         },
         "fr" : {
@@ -60956,8 +60956,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No custom animation available"
+            "state" : "translated",
+            "value" : "No hay ninguna animación personalizada disponible"
           }
         },
         "fr" : {
@@ -61075,8 +61075,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No custom visualizer"
+            "state" : "translated",
+            "value" : "Sin visualizador personalizado"
           }
         },
         "fr" : {
@@ -61368,8 +61368,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No events today"
+            "state" : "translated",
+            "value" : "No hay eventos hoy"
           }
         },
         "fr" : {
@@ -61547,8 +61547,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No extension installed"
+            "state" : "translated",
+            "value" : "Ninguna extensión instalada"
           }
         },
         "fr" : {
@@ -62213,8 +62213,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Non-notch display height"
+            "state" : "translated",
+            "value" : "Altura de la pantalla sin notch"
           }
         },
         "fr" : {
@@ -62950,8 +62950,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notch Height"
+            "state" : "translated",
+            "value" : "Altura del notch"
           }
         },
         "fr" : {
@@ -63297,8 +63297,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notch display height"
+            "state" : "translated",
+            "value" : "Altura de la pantalla con notch"
           }
         },
         "fr" : {
@@ -64174,8 +64174,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "One or more files failed to load"
+            "state" : "translated",
+            "value" : "No se pudo cargar uno o más archivos"
           }
         },
         "fr" : {
@@ -68323,8 +68323,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Plugged In"
+            "state" : "translated",
+            "value" : "Conectado a la corriente"
           }
         },
         "fr" : {
@@ -68490,7 +68490,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Popover"
+            "value" : "Ventana emergente"
           }
         }
       }
@@ -69897,8 +69897,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Progressbar style"
+            "state" : "translated",
+            "value" : "Estilo de la barra de progreso"
           }
         },
         "fr" : {
@@ -70358,8 +70358,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Quit"
+            "state" : "translated",
+            "value" : "Salir"
           }
         },
         "fr" : {
@@ -71927,8 +71927,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Release name"
+            "state" : "translated",
+            "value" : "Nombre de la versión"
           }
         },
         "fr" : {
@@ -72045,8 +72045,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remember last tab"
+            "state" : "translated",
+            "value" : "Recordar la última pestaña"
           }
         },
         "fr" : {
@@ -72864,7 +72864,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Render"
+            "value" : "Renderizado"
           }
         }
       }
@@ -74462,8 +74462,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart"
+            "state" : "translated",
+            "value" : "Reiniciar"
           }
         },
         "fr" : {
@@ -75830,8 +75830,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Running"
+            "state" : "translated",
+            "value" : "En ejecución"
           }
         },
         "fr" : {
@@ -78316,8 +78316,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select the music source you want to use. You can change this later in the app settings."
+            "state" : "translated",
+            "value" : "Elige la fuente de música que quieras usar. Puedes cambiarla más adelante en los ajustes de la app."
           }
         },
         "fr" : {
@@ -78500,8 +78500,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected animation"
+            "state" : "translated",
+            "value" : "Animación seleccionada"
           }
         },
         "fr" : {
@@ -79078,8 +79078,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Settings"
+            "state" : "translated",
+            "value" : "Ajustes"
           }
         },
         "fr" : {
@@ -79356,8 +79356,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Shelf"
+            "state" : "translated",
+            "value" : "Estante"
           }
         },
         "fr" : {
@@ -79621,8 +79621,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Shortcuts"
+            "state" : "translated",
+            "value" : "Atajos"
           }
         },
         "fr" : {
@@ -80887,8 +80887,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show battery indicator"
+            "state" : "translated",
+            "value" : "Mostrar el indicador de batería"
           }
         },
         "fr" : {
@@ -81421,8 +81421,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show cool face animation while inactivity"
+            "state" : "translated",
+            "value" : "Mostrar la animación de la cara al estar inactivo"
           }
         },
         "fr" : {
@@ -82922,8 +82922,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show on a specific display"
+            "state" : "translated",
+            "value" : "Mostrar en una pantalla concreta"
           }
         },
         "fr" : {
@@ -83040,8 +83040,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show on all displays"
+            "state" : "translated",
+            "value" : "Mostrar en todas las pantallas"
           }
         },
         "fr" : {
@@ -83552,8 +83552,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show shuffle and repeat buttons"
+            "state" : "translated",
+            "value" : "Mostrar los botones de aleatorio y repetir"
           }
         },
         "fr" : {
@@ -85220,8 +85220,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Slider color"
+            "state" : "translated",
+            "value" : "Color del control deslizante"
           }
         },
         "fr" : {
@@ -85559,8 +85559,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sneak Peek Style"
+            "state" : "translated",
+            "value" : "Estilo del vistazo rápido"
           }
         },
         "fr" : {
@@ -85677,8 +85677,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sneak Peek shows the media title and artist under the notch for a few seconds."
+            "state" : "translated",
+            "value" : "El vistazo rápido muestra el título y el artista bajo el notch durante unos segundos."
           }
         },
         "fr" : {
@@ -85922,8 +85922,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Software updates"
+            "state" : "translated",
+            "value" : "Actualizaciones de software"
           }
         },
         "fr" : {
@@ -86214,8 +86214,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speed"
+            "state" : "translated",
+            "value" : "Velocidad"
           }
         },
         "fr" : {
@@ -86678,8 +86678,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Square"
+            "state" : "translated",
+            "value" : "Cuadrado"
           }
         },
         "fr" : {
@@ -88839,8 +88839,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Stopped"
+            "state" : "translated",
+            "value" : "Detenido"
           }
         },
         "fr" : {
@@ -89206,8 +89206,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Support Us"
+            "state" : "translated",
+            "value" : "Apóyanos"
           }
         },
         "fr" : {
@@ -89905,8 +89905,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "System features"
+            "state" : "translated",
+            "value" : "Funciones del sistema"
           }
         },
         "fr" : {
@@ -92061,8 +92061,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Time to Full Charge: %lld min"
+            "state" : "translated",
+            "value" : "Tiempo hasta la carga completa: %lld min"
           }
         },
         "fr" : {
@@ -94387,8 +94387,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Two-finger swipe up on notch to close, two-finger swipe down on notch to open when **Open notch on hover** option is disabled"
+            "state" : "translated",
+            "value" : "Desliza dos dedos hacia arriba sobre el notch para cerrarlo y hacia abajo para abrirlo cuando **Abrir el notch al pasar el cursor** esté desactivado"
           }
         },
         "fr" : {
@@ -94858,8 +94858,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Uninstall"
+            "state" : "translated",
+            "value" : "Desinstalar"
           }
         },
         "fr" : {
@@ -95053,8 +95053,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Unlock advanced features and improve your experience. Upgrade now for more customizations!"
+            "state" : "translated",
+            "value" : "Desbloquea funciones avanzadas y mejora tu experiencia. ¡Hazte Pro para personalizar aún más!"
           }
         },
         "fr" : {
@@ -95668,8 +95668,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Upgrade to Pro"
+            "state" : "translated",
+            "value" : "Hazte Pro"
           }
         },
         "fr" : {
@@ -96673,8 +96673,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Use music visualizer spectrogram"
+            "state" : "translated",
+            "value" : "Usar el espectrograma del visualizador de música"
           }
         },
         "fr" : {
@@ -97830,8 +97830,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Version"
+            "state" : "translated",
+            "value" : "Versión"
           }
         },
         "fr" : {
@@ -97948,8 +97948,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Version info"
+            "state" : "translated",
+            "value" : "Información de versión"
           }
         },
         "fr" : {
@@ -99400,8 +99400,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Welcome"
+            "state" : "translated",
+            "value" : "Bienvenido"
           }
         },
         "fr" : {
@@ -99593,8 +99593,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "What's New"
+            "state" : "translated",
+            "value" : "Novedades"
           }
         },
         "fr" : {
@@ -101330,8 +101330,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You can now enjoy the app. If you want to tweak things further, you can always visit the settings."
+            "state" : "translated",
+            "value" : "Ya puedes disfrutar de la app. Si quieres ajustar más cosas, siempre puedes ir a los ajustes."
           }
         },
         "fr" : {
@@ -101615,8 +101615,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "YouTube Music requires this third-party app to be installed: "
+            "state" : "translated",
+            "value" : "YouTube Music necesita que esté instalada esta app de terceros: "
           }
         },
         "fr" : {
@@ -102582,7 +102582,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "min plural"
+            "value" : "min"
           }
         }
       }
@@ -102976,8 +102976,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "selected"
+            "state" : "translated",
+            "value" : "seleccionados"
           }
         },
         "fr" : {
@@ -103180,7 +103180,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stats_resource_active"
+            "value" : "Activo"
           }
         }
       }
@@ -103219,8 +103219,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "unmuted"
+            "state" : "translated",
+            "value" : "con sonido"
           }
         },
         "fr" : {
@@ -110216,6 +110216,646 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Origen del portapapeles"
+          }
+        }
+      }
+    },
+    "Open or close the notch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o cerrar el notch"
+          }
+        }
+      }
+    },
+    "Opens the Dynamic Island from anywhere, or closes it when it is already open." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la Dynamic Island desde cualquier sitio, o la cierra si ya está abierta."
+          }
+        }
+      }
+    },
+    "Show Sneak Peek" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar vistazo rápido"
+          }
+        }
+      }
+    },
+    "Shows the title and artist of what is playing under the closed notch for a few seconds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra el título y el artista de lo que se está reproduciendo bajo el notch cerrado durante unos segundos."
+          }
+        }
+      }
+    },
+    "Start a 5-minute timer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar un temporizador de 5 minutos"
+          }
+        }
+      }
+    },
+    "Starts a five-minute timer and shows it as a live activity." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia un temporizador de cinco minutos y lo muestra como actividad en vivo."
+          }
+        }
+      }
+    },
+    "Clipboard history" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial del portapapeles"
+          }
+        }
+      }
+    },
+    "Opens the clipboard history, in the panel or tab chosen in the Clipboard pane." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el historial del portapapeles, en el panel o la pestaña que elijas en el apartado Portapapeles."
+          }
+        }
+      }
+    },
+    "Opens the color picker to sample any color on screen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el selector de color para capturar cualquier color de la pantalla."
+          }
+        }
+      }
+    },
+    "Open or close the terminal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o cerrar la terminal"
+          }
+        }
+      }
+    },
+    "Opens the terminal tab in the notch, or brings the popped-out terminal window forward." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la pestaña de terminal en el notch, o trae al frente la ventana de terminal separada."
+          }
+        }
+      }
+    },
+    "Starts Keep Awake for the default duration set in General, or ends a running session." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia Mantener despierto con la duración predeterminada de General, o termina la sesión en curso."
+          }
+        }
+      }
+    },
+    "Shortcuts turned on" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atajos activados"
+          }
+        }
+      }
+    },
+    "Turn all on" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar todos"
+          }
+        }
+      }
+    },
+    "Turn all off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar todos"
+          }
+        }
+      }
+    },
+    "Every shortcut below can be turned on or off on its own. Turning one off keeps its key combination, so it comes back unchanged when you turn it on again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada atajo de abajo se puede activar o desactivar por separado. Al desactivarlo se conserva su combinación de teclas, así que vuelve igual cuando lo actives de nuevo."
+          }
+        }
+      }
+    },
+    "Behaviour" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportamiento"
+          }
+        }
+      }
+    },
+    "Applies to the notch opened with “Open or close the notch”." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica al notch abierto con «Abrir o cerrar el notch»."
+          }
+        }
+      }
+    },
+    "Keyboard shortcuts are turned off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los atajos de teclado están desactivados"
+          }
+        }
+      }
+    },
+    "Turn on global keyboard shortcuts above to see and customise the list." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa los atajos de teclado globales arriba para ver y personalizar la lista."
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de %lld"
+          }
+        }
+      }
+    },
+    "%@ is turned off — turn it on in %@ for this shortcut to do anything." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está desactivado: actívalo en %@ para que este atajo haga algo."
+          }
+        }
+      }
+    },
+    "3 Days" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 días"
+          }
+        }
+      }
+    },
+    "Week" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semana"
+          }
+        }
+      }
+    },
+    "Month" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes"
+          }
+        }
+      }
+    },
+    "Calendar view" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista del calendario"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy"
+          }
+        }
+      }
+    },
+    "Seek with arrow keys while the notch is open" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzar y retroceder con las flechas mientras el notch está abierto"
+          }
+        }
+      }
+    },
+    "Left and right seek by 10 seconds while the notch is open on the home view and NotchMac has keyboard focus. Arrow keys typed into other apps or text fields are never used for seeking." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las flechas izquierda y derecha avanzan y retroceden 10 segundos mientras el notch está abierto en la vista principal y NotchMac tiene el foco del teclado. Las flechas pulsadas en otras apps o en campos de texto nunca se usan para avanzar."
+          }
+        }
+      }
+    },
+    "Drag the previews to adjust vertical placement. Positive values lift the panel; negative values lower it. Use the width sliders below to size the media and timer widgets — the media panel can go wider than its default as well as narrower, while the timer stops at its default width. Changes apply instantly while the widgets are visible." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra las vistas previas para ajustar la posición vertical. Los valores positivos suben el panel; los negativos lo bajan. Usa los controles de abajo para el ancho de los widgets de multimedia y temporizador: el panel de multimedia puede ser más ancho o más estrecho de lo normal, mientras que el temporizador no pasa de su ancho predeterminado. Los cambios se aplican al instante mientras los widgets están visibles."
+          }
+        }
+      }
+    },
+    "%@ / %@ remaining" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / %@ restantes"
+          }
+        }
+      }
+    },
+    "%@ req" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sol."
+          }
+        }
+      }
+    },
+    "%@: Unlimited" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: ilimitado"
+          }
+        }
+      }
+    },
+    "%@: quota unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: cuota no disponible"
+          }
+        }
+      }
+    },
+    "Credits" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créditos"
+          }
+        }
+      }
+    },
+    "Key limit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite de la clave"
+          }
+        }
+      }
+    },
+    "AI credits" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créditos de IA"
+          }
+        }
+      }
+    },
+    "Chat" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        }
+      }
+    },
+    "Completions" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completados"
+          }
+        }
+      }
+    },
+    "Premium requests" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitudes premium"
+          }
+        }
+      }
+    },
+    "Connect GitHub Copilot in Settings → Stats." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta GitHub Copilot en Ajustes → Estadísticas."
+          }
+        }
+      }
+    },
+    "Copilot access denied. Check the GitHub token and enterprise authorization." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso a Copilot denegado. Comprueba el token de GitHub y la autorización de la organización."
+          }
+        }
+      }
+    },
+    "Copilot credential storage failed (Keychain status %d)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron guardar las credenciales de Copilot (estado del llavero: %d)."
+          }
+        }
+      }
+    },
+    "GitHub Copilot quota unavailable (HTTP %lld)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuota de GitHub Copilot no disponible (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "GitHub did not return usable Copilot quota information." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub no devolvió información de cuota de Copilot utilizable."
+          }
+        }
+      }
+    },
+    "Unable to connect to GitHub Copilot. Check your network and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con GitHub Copilot. Comprueba tu conexión e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "Use github.com or your tenant.ghe.com GitHub host." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa github.com o tu servidor tenant.ghe.com de GitHub."
+          }
+        }
+      }
+    },
+    "GitHub host (github.com or tenant.ghe.com)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor de GitHub (github.com o tenant.ghe.com)"
+          }
+        }
+      }
+    },
+    "GitHub token with Copilot access" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token de GitHub con acceso a Copilot"
+          }
+        }
+      }
+    },
+    "Save connection" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar conexión"
+          }
+        }
+      }
+    },
+    "Saved in Keychain. Refreshing usage…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en el llavero. Actualizando el uso…"
+          }
+        }
+      }
+    },
+    "Disconnected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectado."
+          }
+        }
+      }
+    },
+    "Monthly Copilot account quota, shared with the desktop app and IDEs. No project hooks required. Tokens are stored in the macOS Keychain and removed when this provider is turned off. Uses GitHub's undocumented copilot_internal/user endpoint, which may change without notice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuota mensual de la cuenta de Copilot, compartida con la app de escritorio y los IDE. No hace falta ningún hook en el proyecto. Los tokens se guardan en el llavero de macOS y se eliminan al desactivar este proveedor. Usa el endpoint no documentado copilot_internal/user de GitHub, que puede cambiar sin avisar."
+          }
+        }
+      }
+    },
+    "A regular OpenRouter API key shows today's and this week's spend and the key's credit limit. Per-model token and request analytics need a management key, which can also create and delete API keys — only turn it on if you're comfortable storing one. The key is stored in the macOS Keychain." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clave de API normal de OpenRouter muestra el gasto de hoy y de esta semana y el límite de crédito de la clave. Las estadísticas de tokens y solicitudes por modelo necesitan una clave de gestión, que además puede crear y borrar claves de API: actívala solo si te parece bien guardar una. La clave se guarda en el llavero de macOS."
+          }
+        }
+      }
+    },
+    "Per-model analytics (management key)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estadísticas por modelo (clave de gestión)"
+          }
+        }
+      }
+    },
+    "Enter an OpenRouter API key." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce una clave de API de OpenRouter."
+          }
+        }
+      }
+    },
+    "Save OpenRouter Key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar la clave de OpenRouter"
+          }
+        }
+      }
+    },
+    "Replace saved API key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazar la clave de API guardada"
+          }
+        }
+      }
+    },
+    "Remove Key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar la clave"
+          }
+        }
+      }
+    },
+    "OpenRouter API key not configured" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de API de OpenRouter no está configurada"
+          }
+        }
+      }
+    },
+    "OpenRouter request failed. Check the saved key; per-model analytics need a management key." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La solicitud a OpenRouter falló. Comprueba la clave guardada; las estadísticas por modelo necesitan una clave de gestión."
+          }
+        }
+      }
+    },
+    "OpenRouter returned an invalid response" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter devolvió una respuesta no válida"
+          }
+        }
+      }
+    },
+    "Unable to store the OpenRouter key (Keychain status %d)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la clave de OpenRouter (estado del llavero: %d)."
+          }
+        }
+      }
+    },
+    "The notch clipboard icon opens %@. From the keyboard, use %@'s own hotkey." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El icono de portapapeles del notch abre %@. Desde el teclado, usa el atajo propio de %@."
           }
         }
       }
